@@ -23,14 +23,89 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Install dependencies & Android
+      - name: Install dependencies & Add Android
         run: |
           npm install
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npm install -g @capacitor/assets
-          npx @capacitor/assets generate --android --iconBackgroundColor '#090e1a'
+          if [ -f "resources/icon.png" ]; then
+            npx @capacitor/assets generate --android --iconBackgroundColor '#090e1a'
+          fi
+
+      - name: Inject AndroidBridge & Package Queries
+        run: |
+          PKG_DIR="android/app/src/main/java/lk/isdcomputers/reloadbillpay"
+          mkdir -p "$PKG_DIR"
+          cat << 'EOF' > "$PKG_DIR/MainActivity.java"
+          package lk.isdcomputers.reloadbillpay;
+
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import android.widget.Toast;
+
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
+                  }
+              }
+
+              public static class AndroidBridge {
+                  private final Context context;
+
+                  public AndroidBridge(Context context) {
+                      this.context = context;
+                  }
+
+                  @JavascriptInterface
+                  public void openApp(String packageName, String refNumber, String amount) {
+                      if (refNumber != null && !refNumber.isEmpty()) {
+                          ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                          if (clipboard != null) {
+                              ClipData clip = ClipData.newPlainText("ISD_REF", refNumber);
+                              clipboard.setPrimaryClip(clip);
+                          }
+                      }
+
+                      Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(packageName);
+                      if (launchIntent != null) {
+                          launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          context.startActivity(launchIntent);
+                      } else {
+                          Toast.makeText(context, "App not installed: " + packageName, Toast.LENGTH_SHORT).show();
+                      }
+                  }
+              }
+          }
+          EOF
+
+          python3 - << 'PYEOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          queries = """    <queries>
+                  <package android:name="net.omobio.dialog.dialogra" />
+                  <package android:name="family.mobitel.mconnect" />
+                  <package android:name="com.hutch.retailer" />
+                  <package android:name="dialog.com.ezcash.merchant" />
+              </queries>
+          """
+          if "<queries>" not in xml:
+              xml = xml.replace("<application", queries + "    <application", 1)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+          PYEOF
 
       - name: Sync Capacitor Android
         run: npx cap sync android
@@ -44,3 +119,4 @@ jobs:
         with:
           name: ISD-Reload-BillPay-v43-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
