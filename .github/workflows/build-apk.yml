@@ -1,3 +1,62 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install dependencies & Add Android
+        run: |
+          npm install
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npm install -g @capacitor/assets
+
+      - name: Generate & Apply App Icon
+        run: |
+          ICON_SRC=""
+          for p in "resources/icon.png" "assets/icon.png" "icon.png" "android/app/src/main/res/drawable/icon.png"; do
+            if [ -f "$p" ]; then
+              ICON_SRC="$p"
+              break
+            fi
+          done
+
+          if [ -n "$ICON_SRC" ]; then
+            mkdir -p resources
+            cp -f "$ICON_SRC" resources/icon.png
+            npx @capacitor/assets generate --android --iconBackgroundColor '#090e1a' || true
+
+            for dir in android/app/src/main/res/mipmap-*; do
+              if [ -d "$dir" ]; then
+                cp -f resources/icon.png "$dir/ic_launcher.png" || true
+                cp -f resources/icon.png "$dir/ic_launcher_round.png" || true
+                cp -f resources/icon.png "$dir/ic_launcher_foreground.png" || true
+              fi
+            done
+          else
+            echo "No icon.png found in repo"
+          fi
+
       - name: Sync Capacitor Android
         run: npx cap sync android
 
@@ -74,3 +133,31 @@
               }
           }
           EOF
+
+          python3 - << 'PYEOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              xml = f.read()
+
+          queries = """    <queries>
+                  <package android:name="net.omobio.dialog.dialogra" />
+                  <package android:name="family.mobitel.mconnect" />
+                  <package android:name="com.hutch.retailer" />
+                  <package android:name="dialog.com.ezcash.merchant" />
+              </queries>
+          """
+          if "<queries>" not in xml:
+              xml = xml.replace("<application", queries + "    <application", 1)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+          PYEOF
+
+      - name: Build Debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ISD-Reload-BillPay-v43-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
