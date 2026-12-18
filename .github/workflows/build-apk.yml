@@ -1,38 +1,5 @@
-name: Build Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Install dependencies & Add Android
-        run: |
-          npm install
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npm install -g @capacitor/assets
-          if [ -f "resources/icon.png" ]; then
-            npx @capacitor/assets generate --android --iconBackgroundColor '#090e1a'
-          fi
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
       - name: Inject AndroidBridge & Package Queries
         run: |
@@ -53,9 +20,20 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
               @Override
-              protected void onCreate(Bundle savedInstanceState) {
+              public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  registerBridge();
+              }
+
+              @Override
+              public void onStart() {
+                  super.onStart();
+                  registerBridge();
+              }
+
+              private void registerBridge() {
                   if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().getSettings().setJavaScriptEnabled(true);
                       this.bridge.getWebView().addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
                   }
               }
@@ -77,46 +55,22 @@ jobs:
                           }
                       }
 
-                      Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(packageName);
+                      if (packageName == null || packageName.trim().isEmpty()) return;
+                      Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(packageName.trim());
                       if (launchIntent != null) {
                           launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                           context.startActivity(launchIntent);
                       } else {
-                          Toast.makeText(context, "App not installed: " + packageName, Toast.LENGTH_SHORT).show();
+                          Intent fallback = new Intent(Intent.ACTION_MAIN);
+                          fallback.setPackage(packageName.trim());
+                          fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          try {
+                              context.startActivity(fallback);
+                          } catch (Exception e) {
+                              Toast.makeText(context, "App not installed: " + packageName, Toast.LENGTH_SHORT).show();
+                          }
                       }
                   }
               }
           }
           EOF
-
-          python3 - << 'PYEOF'
-          path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, "r", encoding="utf-8") as f:
-              xml = f.read()
-
-          queries = """    <queries>
-                  <package android:name="net.omobio.dialog.dialogra" />
-                  <package android:name="family.mobitel.mconnect" />
-                  <package android:name="com.hutch.retailer" />
-                  <package android:name="dialog.com.ezcash.merchant" />
-              </queries>
-          """
-          if "<queries>" not in xml:
-              xml = xml.replace("<application", queries + "    <application", 1)
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(xml)
-          PYEOF
-
-      - name: Sync Capacitor Android
-        run: npx cap sync android
-
-      - name: Build Debug APK
-        working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ISD-Reload-BillPay-v43-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-
