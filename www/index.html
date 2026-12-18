@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reload & Bill Pay Manager • ISD Secure & Reliable v43</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg1: #090e1a;
+      --bg2: #0f172a;
+      --bg3: #111827;
+      --card: rgba(23, 33, 53, 0.86);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #6366f1;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.16), transparent 45%),
+        linear-gradient(145deg, var(--bg1), var(--bg2), var(--bg3));
+      padding: 16px;
+    }
+    .container { max-width: 1080px; width: 100%; margin: 0 auto; flex: 1; }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-block h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-block .sub {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: rgba(30, 41, 59, 0.78);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .toggle-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .toggle-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: #cbd5e1;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .toggle-btn.active-cash { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.65); }
+    .toggle-btn.active-credit { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.65); }
+    .toggle-btn.active-ez { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.65); }
+    .toggle-btn.active-mc { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.65); }
+
+    .form-row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    input, select, textarea {
+      width: 100%;
+      height: 42px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+    }
+    textarea {
+      height: auto;
+      min-height: 72px;
+      resize: vertical;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .info-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 12px;
+      line-height: 1.4;
+    }
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .secondary-btn {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .danger-btn {
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      padding: 6px 0;
+    }
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .b-dialog { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .b-mobitel { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .b-hutch { background: rgba(249,115,22,0.2); color: #fdba74; }
+    .b-airtel { background: rgba(220,38,38,0.25); color: #fecaca; }
+    .b-other { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stats-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: rgba(15,23,42,0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-box .num { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+
+    .act-btn {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15,23,42,0.85);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.76rem;
+      margin: 2px 3px 2px 0;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .act-wa { border-color: #22c55e; color: #86efac; }
+    .act-pay { border-color: #38bdf8; color: #7dd3fc; }
+    .act-void { border-color: rgba(239,68,68,0.6); color: #fca5a5; }
+    .act-print { border-color: rgba(168,85,247,0.6); color: #d8b4fe; }
+
+    .hidden { display: none !important; }
+    .lock-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .offline-banner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+    }
+
+    /* Daily login overlay */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 22, 0.94);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .login-card h2 { margin: 0 0 4px; font-size: 1.25rem; }
+    .login-card .sub { margin-bottom: 16px; }
+    .login-card .field { margin-bottom: 12px; }
+
+    .settings-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .lock-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lock-controls input {
+      width: 170px;
+      height: 36px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+    .lock-controls button {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 0.82rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 300;
+    }
+    footer.dev-footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 12px 8px 4px;
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      letter-spacing: 0.2px;
+    }
+    footer.dev-footer b { color: #cbd5e1; }
+
+
+    /* EXE-only Side Promo Panels (Print Studio style, strictly left & right) */
+    .exe-shell {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr) 270px;
+      gap: 16px;
+      align-items: start;
+      width: 100%;
+      max-width: 1660px;
+      margin: 0 auto;
+      flex: 1;
+    }
+    .exe-side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 16px;
+    }
+    .exe-ad-card {
+      background: linear-gradient(180deg, #071327 0%, #050d1d 100%);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+    }
+    .exe-ad-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #061426;
+      background: #22b8f0;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .exe-poster-frame {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: #061b3a;
+      padding: 14px 12px;
+      text-align: center;
+      background-image: radial-gradient(circle at 50% 35%, rgba(34, 184, 240, 0.35), rgba(5, 19, 43, 0.96) 72%);
+    }
+    .exe-poster-title {
+      font-size: 1.42rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #e0f2fe;
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+      margin-bottom: 8px;
+    }
+    .exe-poster-graphic {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 12px;
+      font-size: 2.1rem;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5));
+    }
+    .exe-poster-brand {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #f8fafc;
+      letter-spacing: 0.5px;
+    }
+    .exe-poster-sub {
+      font-size: 0.92rem;
+      color: #bae6fd;
+      margin-top: 2px;
+    }
+    .exe-poster-phone {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #7dd3fc;
+    }
+    .exe-ad-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .exe-ad-lead {
+      margin: 0 0 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      line-height: 1.4;
+    }
+    .exe-ad-card p {
+      margin: 0 0 12px;
+      font-size: 0.79rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .exe-feature-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .exe-feature-list li {
+      background: rgba(23, 35, 62, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      line-height: 1.38;
+      color: #f1f5f9;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .exe-feature-list li span.ico {
+      flex-shrink: 0;
+      font-weight: 800;
+      color: #4ade80;
+    }
+    .exe-cta-box {
+      background: linear-gradient(180deg, rgba(14, 52, 96, 0.92), rgba(9, 34, 66, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .exe-cta-box .small {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .exe-cta-box .company {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .exe-cta-box .phone {
+      margin-top: 4px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #facc15;
+    }
+    body.is-apk-env .exe-side-panel {
+      display: none !important;
+    }
+    body.is-apk-env .exe-shell {
+      display: block;
+      max-width: 1080px;
+    }
+    @media (max-width: 1260px) {
+      .exe-shell {
+        grid-template-columns: 1fr;
+        max-width: 1080px;
+      }
+      .exe-side-panel {
+        display: none;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .form-row-4, .stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .toggle-row, .form-row-4, .stats, .stats-4 { grid-template-columns: 1fr; }
+      label { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <!-- DAILY LOGIN GATE (Once per day per shop) -->
+  <div id="loginModal" class="login-overlay">
+    <div class="login-card">
+      <h2>🔐 Shop Setup & Lock</h2>
+      <div class="sub">Enter Shop Code + Password only on first open. The Shop Code will be locked.</div>
+
+      <div class="field" id="loginShopCodeWrap">
+        <label>Shop Code</label>
+        <input id="loginShopCode" type="text" placeholder="e.g. SHOP001 or SHOP1000" style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase()" />
+      </div>
+      <div id="lockedShopBadge" class="hidden" style="background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:0.9rem; display:flex; justify-content:space-between; align-items:center;">
+        <span>🔒 Shop: <b id="lockedShopCodeText"></b></span>
+        <span style="font-size:0.75rem; color:var(--muted);">Locked to this device</span>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter shop password..." onkeydown="if(event.key==='Enter') handleShopBind()" />
+      </div>
+
+      <button id="btnLockOpenShop" type="button" class="primary-btn" onclick="handleShopBind()">Lock & Open Shop</button>
+      <div class="sub" style="margin-top:10px; text-align:center;">
+        ISD Computers-Eheliygoda • Tel: 0760032632
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPT / SHARE SUMMARY MODAL -->
+  <div id="receiptModal" class="login-overlay hidden">
+    <div class="login-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">🧾 Receipt / Slip</h2>
+        <button class="act-btn danger-btn" onclick="closeReceiptModal()">✖ Close</button>
+      </div>
+      <pre id="receiptPreviewText" style="white-space:pre-wrap; background:rgba(15,23,42,0.88); border:1px solid var(--border); border-radius:10px; padding:12px; font-size:0.82rem; color:#e2e8f0; max-height:300px; overflow:auto;"></pre>
+      <div class="toggle-row" style="margin-top:12px; margin-bottom:0;">
+        <button class="secondary-btn" onclick="copyReceiptText()">📋 Copy Text</button>
+        <button class="secondary-btn" style="border-color:#22c55e; color:#86efac;" onclick="shareReceiptWhatsApp()">💬 WhatsApp Share</button>
+      </div>
+      <button class="primary-btn" onclick="printReceiptSlip()">🖨️ Print Slip (58mm/80mm)</button>
+    </div>
+  </div>
+
+  <div class="exe-shell" id="exeShell">
+    <aside class="exe-side-panel" aria-label="ISD Computers Left Ads">
+      <div class="exe-ad-card">
+        <span class="exe-ad-badge">ISD COMPUTERS</span>
+        <div class="exe-poster-frame">
+          <div class="exe-poster-title">POS SYSTEM</div>
+          <div class="exe-poster-graphic">🖥️ 🖨️ 🔦</div>
+          <div class="exe-poster-brand">ISD COMPUTERS</div>
+          <div class="exe-poster-sub">Eheliyagoda</div>
+          <div class="exe-poster-phone">📞 0760032632</div>
+        </div>
+      </div>
+
+      <div class="exe-ad-card">
+        <span class="exe-ad-badge">SALES & SERVICE</span>
+        <h3>Mobile, PC & CCTV</h3>
+        <p>විශ්වාසවන්ත තාක්ෂණික සේවාවන් එකම තැනකින්.</p>
+        <ul class="exe-feature-list">
+          <li><span class="ico">✓</span><span>POS & Custom Software</span></li>
+          <li><span class="ico">✓</span><span>Computer & Mobile Repair</span></li>
+          <li><span class="ico">✓</span><span>CCTV Camera Setup</span></li>
+          <li><span class="ico">✓</span><span>Dialog / Satellite TV</span></li>
+        </ul>
+        <div class="exe-cta-box" style="border-style:dashed;">
+          <div class="company">ISD Computers — Eheliyagoda</div>
+          <div class="phone">076 003 2632</div>
+        </div>
+      </div>
+    </aside>
+
+<div class="container">
+    <header>
+      <div class="brand-block">
+        <h1 id="headerShopName">⚡ Reload & Bill Pay Manager</h1>
+        <div class="sub" id="shopTitle">Shop: SHOP001 • Syncing...</div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('reload', this)">New Reload</button>
+        <button class="tab-btn" onclick="showTab('billpay', this)">Bill Pay</button>
+        <button class="tab-btn" onclick="showTab('report', this)">Credit Report</button>
+        <button class="tab-btn" onclick="showTab('billreport', this)">Bill Report</button>
+        <button class="tab-btn" onclick="showTab('summary', this)">Daily Summary</button>
+        <button class="tab-btn" onclick="showTab('settings', this)">Online Settings</button>
+        <button id="btnShopLogout" class="tab-btn hidden" style="border-color:rgba(245,158,11,0.6); color:#fcd34d;" onclick="logoutUnlockedShop()">🚪 Logout</button>
+        <select id="langSelect" class="tab-btn" style="width:52px; min-width:48px; max-width:56px; height:24px; padding:0 2px; font-size:0.66rem; line-height:1; border-radius:6px; flex-shrink:0; text-align:center;" onchange="setAppLanguage(this.value)" title="Language">
+          <option value="si">සිං</option>
+          <option value="ta">தமி</option>
+          <option value="en">EN</option>
+        </select>
+      </div>
+    </header>
+
+    <div id="lockBanner" class="lock-banner hidden">
+      ⚠️ <b>Shop account is currently inactive.</b> කරුණාකර ISD Computers-Eheliygoda (0760032632) අමතන්න.
+    </div>
+
+    <div id="offlineQueueBanner" class="offline-banner hidden">
+      <span id="offlineQueueText">📶 Pending offline items: 0</span>
+      <button class="secondary-btn" style="height:34px; padding:0 12px; border-color:var(--warn); color:#fde68a;" onclick="syncOfflineQueue()">🔄 Sync Queue Now</button>
+    </div>
+
+    <div id="remoteAnnouncementBanner" class="offline-banner hidden" style="background:rgba(56,189,248,0.14); border-color:rgba(56,189,248,0.55); color:#bae6fd;">
+      <span id="remoteAnnouncementText"></span>
+    </div>
+
+    <div id="customButtonsBar" class="hidden" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+
+    <!-- TAB 1: NEW RELOAD -->
+    <section id="tab-reload" class="card">
+      <div class="toggle-row">
+        <button id="btnCash" class="toggle-btn" onclick="setMode('cash')">💵 Cash / Normal Reload</button>
+        <button id="btnCredit" class="toggle-btn active-credit" onclick="setMode('credit')">📝 Credit Reload (App Launch)</button>
+      </div>
+
+      <div class="form-row-4">
+        <div class="field">
+          <label>Phone Number *</label>
+          <input id="phone" type="tel" maxlength="10" placeholder="0771234567" oninput="onPhoneInput()" />
+        </div>
+        <div class="field">
+          <label>Network (Auto Detect / Manual)</label>
+          <select id="network">
+            <option value="Dialog">Dialog</option>
+            <option value="Mobitel">Mobitel</option>
+            <option value="Hutch">Hutch</option>
+            <option value="Airtel">Airtel</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Amount (Rs.) *</label>
+          <input id="amount" type="number" min="1" placeholder="100" />
+        </div>
+        <div class="field" id="customerWrap">
+          <label>Customer Name (Optional)</label>
+          <input id="customerName" type="text" placeholder="Optional name..." />
+        </div>
+      </div>
+
+      <button class="primary-btn" id="submitBtn" onclick="submitReload()">Save Credit & Open Reload App</button>
+    </section>
+
+    <!-- TAB 2: BILL PAY (eZ Cash / mCash) -->
+    <section id="tab-billpay" class="card hidden">
+      <div class="toggle-row">
+        <button id="btnEzCash" class="toggle-btn active-ez" onclick="setBillMethod('eZ Cash')">🔴 eZ Cash</button>
+        <button id="btnMCash" class="toggle-btn" onclick="setBillMethod('mCash')">🔵 mCash</button>
+      </div>
+
+      <div class="toggle-row">
+        <button id="btnBillCash" class="toggle-btn active-cash" onclick="setBillPayType('cash')">💵 Cash Bill Pay</button>
+        <button id="btnBillCredit" class="toggle-btn" onclick="setBillPayType('credit')">📝 Credit Bill Pay</button>
+      </div>
+
+      <div class="form-row-4">
+        <div class="field">
+          <label>Bill Category *</label>
+          <select id="billCategory"></select>
+        </div>
+        <div class="field">
+          <label>Account / Reference / Phone *</label>
+          <input id="billAccount" type="text" placeholder="Enter account / ref number..." />
+        </div>
+        <div class="field">
+          <label>Amount (Rs.) *</label>
+          <input id="billAmount" type="number" min="1" placeholder="500" />
+        </div>
+        <div class="field">
+          <label>Customer Name (Optional)</label>
+          <input id="billCustomer" type="text" placeholder="Optional name..." />
+        </div>
+      </div>
+
+      <div class="info-line">
+        <span class="info-icon">i</span>
+        <span>Save කළ ගමන් <b>Account Number එක auto copy</b> වෙලා තෝරපු <b>eZ Cash / mCash</b> app එක Play Store නැතුව කෙලින්ම open වෙයි.</span>
+      </div>
+
+      <button class="primary-btn" id="billSubmitBtn" onclick="submitBillPay()">Save Bill & Open eZ Cash</button>
+    </section>
+
+    <!-- TAB 3: CREDIT RELOAD REPORT -->
+    <section id="tab-report" class="card hidden">
+      <div class="stats">
+        <div class="stat-box"><div class="sub">Total Pending Due</div><div class="num" id="statDue">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">48h+ Late Fees</div><div class="num" id="statFee">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">Reminders Due</div><div class="num" id="statRem">0</div></div>
+      </div>
+
+      <div id="customerFullHistoryBox" class="hidden" style="margin-bottom:14px; padding:12px 14px; border-radius:12px; background:rgba(15,23,42,0.78); border:1px solid rgba(56,189,248,0.35);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+          <div>
+            <b id="custHistTitle">📋 Full Credit History</b>
+            <div class="sub" id="custHistSummary"></div>
+          </div>
+          <div id="custLatestUnpaidAction"></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Reload Date</th>
+                <th>Network</th>
+                <th>Amount</th>
+                <th>Settled Date</th>
+                <th>Paid Amount</th>
+                <th>Status / Due</th>
+              </tr>
+            </thead>
+            <tbody id="custHistBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-bottom:12px;">
+        <div class="field"><input id="searchBox" placeholder="Search phone or name..." oninput="renderReport()" /></div>
+        <div class="field">
+          <select id="statusFilter" onchange="renderReport()">
+            <option value="pending">Pending / Unpaid & Partial</option>
+            <option value="overdue48">48h+ Overdue (Late Fee Added)</option>
+            <option value="reminder24">Reminder Due</option>
+            <option value="paid">Paid</option>
+            <option value="all">All Records</option>
+          </select>
+        </div>
+        <div class="field"><button class="tab-btn" onclick="loadReport()">🔄 Refresh Report</button></div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Hrs</th>
+              <th>Customer / Phone</th>
+              <th>Network</th>
+              <th>Amount</th>
+              <th>Late Fee</th>
+              <th>Balance Due</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="reportBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: BILL PAYMENTS REPORT -->
+    <section id="tab-billreport" class="card hidden">
+      <div class="stats">
+        <div class="stat-box"><div class="sub">Total Bill Credit Due</div><div class="num" id="bStatDue">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">Late Fees</div><div class="num" id="bStatFee">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">Reminders Due</div><div class="num" id="bStatRem">0</div></div>
+      </div>
+
+      <div class="grid" style="margin-bottom:12px;">
+        <div class="field"><input id="billSearchBox" placeholder="Search account, category or name..." oninput="renderBillReport()" /></div>
+        <div class="field">
+          <select id="billStatusFilter" onchange="renderBillReport()">
+            <option value="all">All Bill Payments</option>
+            <option value="pending">Credit Pending / Unpaid</option>
+            <option value="overdue48">Overdue (Late Fee Added)</option>
+            <option value="paid">Paid</option>
+          </select>
+        </div>
+        <div class="field"><button class="tab-btn" onclick="loadBillReport()">🔄 Refresh Bills</button></div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Hrs</th>
+              <th>Category / Method</th>
+              <th>Account / Customer</th>
+              <th>Amount</th>
+              <th>Late Fee</th>
+              <th>Balance Due</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="billReportBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: DAILY / SHIFT SUMMARY & AUDIT TRAIL -->
+    <section id="tab-summary" class="card hidden">
+      <div class="grid" style="margin-bottom:14px;">
+        <div class="field">
+          <label>Summary Date</label>
+          <input id="summaryDate" type="date" onchange="loadDailySummary()" />
+        </div>
+        <div class="field">
+          <label>Reload Commission % (Est.)</label>
+          <input id="sumReloadCommPct" type="number" step="0.1" value="4.0" onchange="renderDailySummary()" />
+        </div>
+        <div class="field">
+          <label>Bill Pay Fee / Comm % (Est.)</label>
+          <input id="sumBillCommPct" type="number" step="0.1" value="1.0" onchange="renderDailySummary()" />
+        </div>
+        <div class="field">
+          <button class="secondary-btn" onclick="loadDailySummary()">🔄 Refresh Summary</button>
+        </div>
+      </div>
+
+      <div class="stats-4">
+        <div class="stat-box"><div class="sub">Cash Reload Total</div><div class="num" id="sumCashReload">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">Credit Reload Total</div><div class="num" id="sumCreditReload">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">eZ Cash Total</div><div class="num" id="sumEzCash">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">mCash Total</div><div class="num" id="sumMCash">Rs. 0.00</div></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box"><div class="sub">Collected Partial / Settled</div><div class="num" id="sumCollected">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">Est. Commission / Profit</div><div class="num" id="sumProfit" style="color:#86efac;">Rs. 0.00</div></div>
+        <div class="stat-box"><div class="sub">Total Cash-In-Hand (Est.)</div><div class="num" id="sumCashInHand" style="color:#7dd3fc;">Rs. 0.00</div></div>
+      </div>
+
+      <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <b>🧾 Void / Refund Audit Trail</b>
+          <button class="secondary-btn" style="height:34px; padding:0 10px; font-size:0.8rem;" onclick="loadAuditLogs()">🔄 Refresh Logs</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date / Time</th>
+                <th>Action</th>
+                <th>Table / Record</th>
+                <th>Amount</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="auditLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: ONLINE SETTINGS (With Online PIN Lock & Shop Password) -->
+    <section id="tab-settings" class="card hidden">
+      <div class="settings-toolbar">
+        <div>
+          <b id="settingsLockStatus">🔓 Settings Unlocked</b>
+          <div class="sub" id="settingsLockHint">Online settings PIN එකෙන් settings lock/unlock කරන්න පුළුවන්.</div>
+        </div>
+        <div class="lock-controls">
+          <input id="settingsPinInput" type="password" placeholder="Enter PIN..." />
+          <button id="btnLockSettings" class="secondary-btn danger-btn" onclick="lockSettings()">🔒 Lock Settings</button>
+          <button id="btnUnlockSettings" class="secondary-btn hidden" onclick="unlockSettings()">🔓 Unlock</button>
+          <button id="btnSwitchShop001" class="secondary-btn hidden" onclick="switchShopFrom001()">🔄 Switch Shop</button>
+        </div>
+      </div>
+
+      <div id="settingsFormBody">
+        <div class="grid">
+          <div class="field"><label>Shop Name (Shop එකේ නම)</label><input id="cfgName" placeholder="My Reload Shop" /></div>
+          <div class="field"><label>Daily Login Password</label><input id="cfgShopPassword" type="password" placeholder="1234" /></div>
+          <div class="field"><label>Settings Lock PIN</label><input id="cfgSettingsPin" type="password" placeholder="9999" /></div>
+          <div class="field"><label>Reminder Hours (default 24)</label><input id="cfgRemHours" type="number" /></div>
+          <div class="field"><label>Late Fee Hours (default 48)</label><input id="cfgHours" type="number" /></div>
+          <div class="field"><label>Late Fee % (default 10)</label><input id="cfgPercent" type="number" step="0.1" /></div>
+          <div class="field" id="masterCreditLimitWrap"><label id="lblMasterCreditLimit">Global Credit Limit (Rs. - SHOP001)</label><input id="cfgCreditLimit" type="number" min="0" step="1" placeholder="e.g. 5000" /></div>
+          <div class="field sms-feature-field hidden"><label>SMS Sender / Webhook URL (Supabase SMS)</label><input id="cfgSmsEndpoint" type="text" placeholder="https://.../send-sms or SIM bridge" /></div>
+        </div>
+
+        <div class="grid" style="margin-top:8px;">
+          <label class="checkbox-row"><input id="cfgLateEnabled" type="checkbox" /> Enable Auto Late Fee (48h %)</label>
+          <label class="checkbox-row"><input id="cfgAutoCopy" type="checkbox" /> Enable Auto Clipboard Copy</label>
+          <label class="checkbox-row"><input id="cfgIsActive" type="checkbox" /> Shop Active (Uncheck to Lock App)</label>
+          <label class="checkbox-row sms-feature-field hidden"><input id="cfgSmsEnabled" type="checkbox" /> Enable SMS via Supabase</label>
+        </div>
+
+        <div class="grid" style="margin-top:12px;">
+          <div class="field"><label>Dialog App Package</label><input id="cfgDialog" placeholder="com.dialog.xxx" /></div>
+          <div class="field"><label>Mobitel App Package</label><input id="cfgMobitel" placeholder="com.mobitel.xxx" /></div>
+          <div class="field"><label>Hutch App Package</label><input id="cfgHutch" placeholder="com.hutch.xxx" /></div>
+          <div class="field"><label>Airtel App Package</label><input id="cfgAirtel" placeholder="com.airtel.xxx" /></div>
+          <div class="field"><label>Default Fallback Package</label><input id="cfgDefault" placeholder="com.reload.app" /></div>
+          <div class="field"><label>eZ Cash App Package</label><input id="cfgEzCash" placeholder="lk.dialog.ezcash" /></div>
+          <div class="field"><label>mCash App Package</label><input id="cfgMCash" placeholder="lk.mobitel.mcash" /></div>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>WhatsApp Reminder Template ({name}, {network}, {phone}, {amount})</label>
+          <textarea id="cfgWaTemplate"></textarea>
+        </div>
+
+        <div class="field sms-feature-field hidden" style="margin-top:12px;">
+          <label>SMS Template ({name}, {network}, {phone}, {amount}, {shop})</label>
+          <textarea id="cfgSmsTemplate"></textarea>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>Bill Categories (comma-separated: Lesy Pay, Dialog TV, ...)</label>
+          <textarea id="cfgBillCategories"></textarea>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>Network Prefixes (JSON format)</label>
+          <textarea id="cfgPrefixes"></textarea>
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>Remote Announcement / Notice (Supabase)</label>
+          <input id="cfgAnnouncement" type="text" placeholder="e.g. Dialog RA update available..." />
+        </div>
+
+        <div class="field" style="margin-top:12px;">
+          <label>Custom Shortcut Buttons (JSON array: [{"label":"Dialog RA","package":"net.omobio.dialog.dialogra"}])</label>
+          <textarea id="cfgCustomButtons"></textarea>
+        </div>
+
+        <button class="primary-btn" onclick="saveSettings()">Save All Online Settings</button>
+        <button class="secondary-btn danger-btn" style="width:100%; margin-top:8px;" onclick="clearDemoDataForShop(activeShopCode)">🗑️ Clear Shop Demo / Test Data</button>
+      </div>
+
+      <div id="masterCreateShopBox" class="hidden" style="margin-top:16px; padding:14px; border-radius:12px; background:rgba(15,23,42,0.72); border:1px solid rgba(56,189,248,0.3);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+          <div style="font-weight:700;">➕ Create New Shop (SHOP001 Admin Only)</div>
+          <button class="secondary-btn danger-btn" style="height:34px; padding:0 12px; font-size:0.8rem;" onclick="clearDemoDataForShop(activeShopCode)">🗑️ Clear SHOP001 Demo Data</button>
+        </div>
+        <div class="sub" style="margin-bottom:10px;">අලුත් shop එකක් Supabase `shop_config` table එකට කෙලින්ම create කරන්න.</div>
+        <div class="grid">
+          <div class="field">
+            <label>New Shop Code *</label>
+            <input id="newShopCode" type="text" placeholder="e.g. SHOP007" style="text-transform:uppercase;" oninput="this.value=this.value.toUpperCase()" />
+          </div>
+          <div class="field">
+            <label>New Shop Name *</label>
+            <input id="newShopName" type="text" placeholder="Shop Name" />
+          </div>
+          <div class="field">
+            <label>Shop Password *</label>
+            <input id="newShopPassword" type="text" value="1234" />
+          </div>
+          <div class="field">
+            <label>Settings PIN *</label>
+            <input id="newShopPin" type="text" value="9999" />
+          </div>
+        </div>
+        <button class="secondary-btn" style="margin-top:10px; border-color:var(--accent); color:#7dd3fc;" onclick="createShopFrom001()">Create Shop in Supabase</button>
+
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <b>🏪 Manage All Shops (Active / Deactive)</b>
+            <button class="secondary-btn" style="height:34px; padding:0 10px; font-size:0.8rem;" onclick="loadAllShopsFor001()">🔄 Refresh Shops</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Shop Code</th>
+                  <th>Shop Name</th>
+                  <th>Password</th>
+                  <th>Status</th>
+                  <th>Code Lock</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="allShopsBody001"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="dev-footer">
+      System by <b>ISD Computers-Eheliygoda</b> • Tel: 0760032632
+    </footer>
+  </div>
+
+    <aside class="exe-side-panel" aria-label="POS Solution Right Ad">
+      <div class="exe-ad-card">
+        <span class="exe-ad-badge">POS SOLUTION</span>
+        <div class="exe-ad-lead">🚀 ඔබේ ව්‍යාපාරයත් අදම Smart කරගන්න! 💻✨</div>
+        <p>ඔබේ Shop එකේ, Book Shop එකේ, Pharmacy එකේ, Hardware එකේ හෝ සියලුම ව්‍යාපාරයක බිල්පත් නිකුත් කිරීම (Billing) සහ Stock පාලනය ඉතා පහසුවෙන් සහ නිවැරදිව කරගැනීමට නවීනතම POS System එකක් අපෙන් ලබාගන්න!</p>
+        <ul class="exe-feature-list">
+          <li><span class="ico">✅</span><span>වේගවත් බිල්පත් නිකුත් කිරීම (Fast Billing)</span></li>
+          <li><span class="ico">✅</span><span>නිවැරදි තොග පාලනය (Stock Management)</span></li>
+          <li><span class="ico">✅</span><span>දෛනික සහ මාසික ආදායම් වාර්තා (Daily & Monthly Sales Reports)</span></li>
+          <li><span class="ico">✅</span><span>පාරිභෝගික ණය ගනුදෙනු පාලනය (Credit Management)</span></li>
+          <li><span class="ico">✅</span><span>Barcode Scanner සහ Thermal Printer පහසුකම්</span></li>
+          <li><span class="ico">✅</span><span>ඕනෑම අයෙකුට පහසුවෙන් භාවිතා කළ හැකි සරල අතුරුමුහුණත (User-Friendly Interface)</span></li>
+        </ul>
+        <div class="exe-cta-box">
+          <div class="small">වැඩි විස්තර සහ Demo එකක් සඳහා අදම අපව අමතන්න:</div>
+          <div class="company">🏢 ISD COMPUTERS - Eheliyagoda</div>
+          <div class="phone">📞 076 003 2632 (Call / WhatsApp)</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+<div class="toast" id="toast"></div>
+
+  <script>
+    const SUPABASE_URL = "https://huhocmqqjtilrxfnxbne.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_MTbs9ivPNWJQi78oUGeaDg_wSvb1lK8";
+    const FIXED_SHOP_CODE = "";
+
+    const DEFAULT_CATEGORIES = [
+      "Lesy Pay","Dialog TV","Dialog Postpaid","Fintrex",
+      "Electricity (CEB / LECO)","Water Board",
+      "SLT / Mobitel / Broadband","Hutch / Airtel Postpaid",
+      "Insurance / Finance","Other"
+    ];
+    const DEFAULT_PREFIXES = {
+      Dialog: ["077","076","074"],
+      Mobitel: ["071","070"],
+      Hutch: ["078","072"],
+      Airtel: ["075"]
+    };
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const BOUND_SHOP_KEY = "isd_bound_shop_code";
+    const OFFLINE_QUEUE_KEY = "isd_offline_queue_v1";
+    const LOCAL_AUDIT_KEY = "isd_local_audit_logs_v1";
+    let boundShopCode = FIXED_SHOP_CODE || localStorage.getItem(BOUND_SHOP_KEY) || "";
+    let activeShopCode = boundShopCode || localStorage.getItem("selected_shop_code") || "SHOP001";
+    let currentMode = "credit";
+    let billMethod = "eZ Cash";
+    let billPayType = "cash";
+    let shopConfig = null;
+    let reportRows = [];
+    let billRows = [];
+    let currentReceiptText = "";
+    let currentReceiptPhone = "";
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      })[ch]);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.style.display = "none", 3200);
+    }
+
+    /* ================= OFFLINE RETRY QUEUE ================= */
+    function getOfflineQueue() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function saveOfflineQueue(arr) {
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr || []));
+      updateOfflineQueueUI();
+    }
+
+    function createClientTransactionId() {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === "x" ? r : (r & 3 | 8)).toString(16);
+      });
+    }
+
+    async function saveTransactionSafely(table, payload, creditLimit) {
+      const transactionId = payload.client_tx_id || createClientTransactionId();
+      payload.client_tx_id = transactionId; // Preserve the same key if a network timeout makes the result uncertain.
+      const safePayload = { ...payload, client_tx_id: transactionId };
+      const { error } = await db.rpc("isd_create_transaction_atomic", {
+        p_table: table,
+        p_payload: safePayload,
+        p_client_tx_id: transactionId,
+        p_credit_limit: Number(creditLimit || 0)
+      });
+      if (error) throw new Error(error.message || "Transaction save failed");
+      return safePayload;
+    }
+
+    function enqueueOfflineAction(table, payload, label) {
+      const q = getOfflineQueue();
+      const stablePayload = { ...payload, client_tx_id: payload.client_tx_id || createClientTransactionId() };
+      if (q.some(x => x.payload && x.payload.client_tx_id === stablePayload.client_tx_id)) return;
+      q.push({
+        id: "OQ-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        table,
+        payload: stablePayload,
+        label: label || table,
+        created_at: new Date().toISOString()
+      });
+      saveOfflineQueue(q);
+      toast(`📶 Offline queue saved (${q.length} pending). Internet ආවම Sync කරන්න.`);
+    }
+
+    function updateOfflineQueueUI() {
+      const banner = document.getElementById("offlineQueueBanner");
+      const textEl = document.getElementById("offlineQueueText");
+      if (!banner || !textEl) return;
+      const q = getOfflineQueue();
+      const isOff = !navigator.onLine;
+      if (q.length === 0 && !isOff) {
+        banner.classList.add("hidden");
+        return;
+      }
+      banner.classList.remove("hidden");
+      textEl.textContent = isOff
+        ? `📵 Offline Mode • Pending sync items: ${q.length}`
+        : `📶 Online • Pending offline items ready to sync: ${q.length}`;
+    }
+
+    async function syncOfflineQueue() {
+      const q = getOfflineQueue();
+      if (!q.length) return toast("Sync කරන්න pending items නැහැ.");
+      if (!navigator.onLine) return toast("දැනට internet connection එකක් නැහැ.");
+      let remaining = [];
+      let synced = 0;
+      for (const item of q) {
+        try {
+          const { error } = await db.rpc("isd_create_transaction_atomic", {
+            p_table: item.table,
+            p_payload: item.payload,
+            p_client_tx_id: item.payload.client_tx_id || item.id,
+            p_credit_limit: Number(getGlobalCreditLimit() || 0)
+          });
+          if (error) remaining.push(item);
+          else synced++;
+        } catch (_) {
+          remaining.push(item);
+        }
+      }
+      saveOfflineQueue(remaining);
+      toast(`Synced ${synced} item(s). Remaining: ${remaining.length}`);
+      if (synced > 0) {
+        if (!document.getElementById("tab-report").classList.contains("hidden")) loadReport();
+        if (!document.getElementById("tab-billreport").classList.contains("hidden")) loadBillReport();
+        if (!document.getElementById("tab-summary").classList.contains("hidden")) loadDailySummary();
+      }
+    }
+
+    window.addEventListener("online", () => { updateOfflineQueueUI(); syncOfflineQueue(); });
+    window.addEventListener("offline", () => updateOfflineQueueUI());
+
+    /* ================= RECEIPT / SHARE SUMMARY ================= */
+    function openReceiptModal(text, phone) {
+      currentReceiptText = text || "";
+      currentReceiptPhone = String(phone || "").replace(/\D/g, "");
+      document.getElementById("receiptPreviewText").textContent = currentReceiptText;
+      document.getElementById("receiptModal").classList.remove("hidden");
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receiptModal").classList.add("hidden");
+    }
+
+    async function copyReceiptText() {
+      try {
+        await navigator.clipboard.writeText(currentReceiptText);
+        toast("Receipt text copied!");
+      } catch (_) {
+        toast("Copy failed.");
+      }
+    }
+
+    function shareReceiptWhatsApp() {
+      const waPhone = currentReceiptPhone ? ("94" + currentReceiptPhone.replace(/^0/, "")) : "";
+      const url = waPhone
+        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(currentReceiptText)}`
+        : `https://wa.me/?text=${encodeURIComponent(currentReceiptText)}`;
+      window.open(url, "_blank");
+    }
+
+    function printReceiptSlip() {
+      const win = window.open("", "_blank", "width=340,height=520");
+      if (!win) return toast("Popup blocked. Allow popups to print.");
+      win.document.write(`
+        <!DOCTYPE html><html><head><title>Receipt</title>
+        <style>
+          body { font-family: monospace; font-size: 12px; width: 260px; margin: 0 auto; padding: 8px; }
+          pre { white-space: pre-wrap; margin: 0; }
+        </style></head><body>
+        <pre>${escapeHtml(currentReceiptText)}</pre>
+        <script>window.print();<\/script>
+        </body></html>
+      `);
+      win.document.close();
+    }
+
+    function showReloadReceipt(encodedRow) {
+      try {
+        const r = JSON.parse(decodeURIComponent(encodedRow));
+        const shopName = (shopConfig && shopConfig.shop_name) ? shopConfig.shop_name : activeShopCode;
+        const lines = [
+          `⚡ ${shopName}`,
+          `--------------------------`,
+          `Date: ${new Date(r.created_at).toLocaleString()}`,
+          `Type: Reload (${r.status === "paid" ? "PAID" : "DUE"})`,
+          `Customer: ${r.customer_name || "Walk-in"}`,
+          `Phone: ${r.phone}`,
+          `Network: ${r.network}`,
+          `Amount: Rs. ${Number(r.amount || 0).toFixed(2)}`,
+          `Late Fee: Rs. ${Number(r.late_fee_amount || 0).toFixed(2)}`,
+          `Paid: Rs. ${Number(r.paid_amount || 0).toFixed(2)}`,
+          `Balance Due: Rs. ${Number(r.balance_due || 0).toFixed(2)}`,
+          `--------------------------`,
+          `ISD Computers • 0760032632`
+        ];
+        openReceiptModal(lines.join("\n"), r.phone);
+      } catch (_) { toast("Receipt error."); }
+    }
+
+    function showBillReceipt(encodedRow) {
+      try {
+        const r = JSON.parse(decodeURIComponent(encodedRow));
+        const shopName = (shopConfig && shopConfig.shop_name) ? shopConfig.shop_name : activeShopCode;
+        const lines = [
+          `⚡ ${shopName}`,
+          `--------------------------`,
+          `Date: ${new Date(r.created_at).toLocaleString()}`,
+          `Type: Bill Pay (${r.method})`,
+          `Category: ${r.bill_category}`,
+          `Account: ${r.account_no}`,
+          `Customer: ${r.customer_name || "Walk-in"}`,
+          `Amount: Rs. ${Number(r.amount || 0).toFixed(2)}`,
+          `Late Fee: Rs. ${Number(r.late_fee_amount || 0).toFixed(2)}`,
+          `Balance Due: Rs. ${Number(r.balance_due || 0).toFixed(2)}`,
+          `Status: ${r.status === "paid" ? "PAID" : "PENDING"}`,
+          `--------------------------`,
+          `ISD Computers • 0760032632`
+        ];
+        openReceiptModal(lines.join("\n"), r.account_no);
+      } catch (_) { toast("Receipt error."); }
+    }
+
+    /* ================= VOID / REFUND AUDIT TRAIL ================= */
+    async function saveAuditLog(action, sourceTable, sourceId, amount, reason) {
+      const entry = {
+        shop_code: activeShopCode,
+        action,
+        source_table: sourceTable,
+        source_id: String(sourceId),
+        amount: Number(amount || 0),
+        reason: String(reason || "No reason"),
+        created_at: new Date().toISOString()
+      };
+      // Local fallback always kept
+      try {
+        const arr = JSON.parse(localStorage.getItem(LOCAL_AUDIT_KEY) || "[]");
+        arr.unshift(entry);
+        localStorage.setItem(LOCAL_AUDIT_KEY, JSON.stringify(arr.slice(0, 200)));
+      } catch (_) {}
+      // Best-effort Supabase insert
+      try {
+        await db.from("audit_logs").insert(entry);
+      } catch (_) {}
+    }
+
+    async function voidRecordWithAudit(table, id, amount) {
+      if (shopConfig && shopConfig.is_active === false) return toast("Shop account is inactive / locked.");
+      const enteredPin = prompt("Void / Refund සඳහා Settings PIN එක ඇතුළත් කරන්න:");
+      if (enteredPin === null) return;
+      if (enteredPin.trim() !== getActivePin()) {
+        return toast("වැරදි PIN එකක්! Void cancel කළා.");
+      }
+      const reason = prompt("Void / Refund හේතුව (Reason) ඇතුළත් කරන්න:");
+      if (reason === null || !reason.trim()) {
+        return toast("හේතුව (Reason) අනිවාර්යයි.");
+      }
+      if (!confirm(`Rs. ${Number(amount || 0).toFixed(2)} record එක delete (Void/Refund) කරන්නද?`)) return;
+
+      const { error } = await db.from(table).delete().eq("id", id).eq("shop_code", activeShopCode);
+      if (error) return toast("Void error: " + error.message);
+
+      await saveAuditLog("VOID/REFUND", table, id, amount, reason.trim());
+      toast("Record voided & audit log saved.");
+      if (table === "credit_reloads") loadReport();
+      else loadBillReport();
+    }
+
+    async function loadAuditLogs() {
+      const body = document.getElementById("auditLogsBody");
+      if (!body) return;
+      let rows = [];
+      try {
+        const { data, error } = await db
+          .from("audit_logs")
+          .select("*")
+          .eq("shop_code", activeShopCode)
+          .order("created_at", { ascending: false })
+          .limit(50);
+        if (!error && Array.isArray(data)) rows = data;
+      } catch (_) {}
+
+      if (!rows.length) {
+        try {
+          const local = JSON.parse(localStorage.getItem(LOCAL_AUDIT_KEY) || "[]");
+          rows = local.filter(x => x.shop_code === activeShopCode).slice(0, 50);
+        } catch (_) {}
+      }
+
+      body.innerHTML = rows.map(r => `
+        <tr>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+          <td><span class="badge b-dialog">${escapeHtml(r.action)}</span></td>
+          <td>${escapeHtml(r.source_table)}<br><span class="sub">${escapeHtml(r.source_id)}</span></td>
+          <td>Rs. ${Number(r.amount || 0).toFixed(2)}</td>
+          <td>${escapeHtml(r.reason)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="sub">No void/refund logs yet.</td></tr>`;
+    }
+
+    /* ================= DAILY / SHIFT SUMMARY ================= */
+    let summaryReloads = [];
+    let summaryBills = [];
+    let summaryPayments = [];
+
+    function getTodayIsoDate() {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    }
+
+    function sriLankaDayBounds(dateText) {
+      // Sri Lanka is UTC+05:30. Build UTC instants for the selected local calendar day.
+      const start = new Date(`${dateText}T00:00:00+05:30`);
+      const end = new Date(`${dateText}T23:59:59.999+05:30`);
+      return { startIso: start.toISOString(), endIso: end.toISOString() };
+    }
+
+    async function loadDailySummary() {
+      const dateEl = document.getElementById("summaryDate");
+      if (dateEl && !dateEl.value) dateEl.value = getTodayIsoDate();
+      const targetDate = (dateEl && dateEl.value) ? dateEl.value : getTodayIsoDate();
+      const { startIso, endIso } = sriLankaDayBounds(targetDate);
+
+      const [rRes, bRes, pRes] = await Promise.all([
+        db.from("credit_reloads").select("*").eq("shop_code", activeShopCode).gte("created_at", startIso).lte("created_at", endIso),
+        db.from("bill_payments").select("*").eq("shop_code", activeShopCode).gte("created_at", startIso).lte("created_at", endIso),
+        db.from("payment_transactions").select("*").eq("shop_code", activeShopCode).gte("created_at", startIso).lte("created_at", endIso)
+      ]);
+      summaryReloads = (rRes && !rRes.error && rRes.data) ? rRes.data : [];
+      summaryBills = (bRes && !bRes.error && bRes.data) ? bRes.data : [];
+      summaryPayments = (pRes && !pRes.error && pRes.data) ? pRes.data : [];
+      renderDailySummary();
+      loadAuditLogs();
+    }
+
+    function renderDailySummary() {
+      const cashReload = summaryReloads.filter(x => x.reload_type === "cash").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const creditReload = summaryReloads.filter(x => x.reload_type !== "cash").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const ezCash = summaryBills.filter(x => x.method === "eZ Cash").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const mCash = summaryBills.filter(x => x.method === "mCash").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const cashBill = summaryBills.filter(x => x.payment_type === "cash").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const collected = summaryPayments.reduce((a, b) => a + Number(b.amount || 0), 0);
+
+      const relPct = parseFloat(document.getElementById("sumReloadCommPct").value) || 0;
+      const billPct = parseFloat(document.getElementById("sumBillCommPct").value) || 0;
+      const estProfit = ((cashReload + creditReload) * (relPct / 100)) + ((ezCash + mCash) * (billPct / 100));
+      const cashInHand = cashReload + cashBill + collected;
+
+      document.getElementById("sumCashReload").textContent = "Rs. " + cashReload.toFixed(2);
+      document.getElementById("sumCreditReload").textContent = "Rs. " + creditReload.toFixed(2);
+      document.getElementById("sumEzCash").textContent = "Rs. " + ezCash.toFixed(2);
+      document.getElementById("sumMCash").textContent = "Rs. " + mCash.toFixed(2);
+      document.getElementById("sumCollected").textContent = "Rs. " + collected.toFixed(2);
+      document.getElementById("sumProfit").textContent = "Rs. " + estProfit.toFixed(2);
+      document.getElementById("sumCashInHand").textContent = "Rs. " + cashInHand.toFixed(2);
+    }
+
+    function isMasterShop001() {
+      return activeShopCode === "SHOP001";
+    }
+
+    function updateMasterSwitchUI() {
+      const btn = document.getElementById("btnSwitchShop001");
+      if (!btn) return;
+      btn.classList.toggle("hidden", !isMasterShop001());
+      const box = document.getElementById("masterCreateShopBox");
+      if (box) { box.classList.toggle("hidden", !isMasterShop001()); if (isMasterShop001()) loadAllShopsFor001(); }
+    }
+
+    function switchShopFrom001() {
+      if (!isMasterShop001()) return toast("Switch Shop පහසුකම SHOP001 සඳහා පමණි.");
+      if (!confirm("වෙන shop එකකට switch කරන්නද? (දැන් lock වී ඇති shop code එක reset වේ)")) return;
+      localStorage.removeItem(BOUND_SHOP_KEY);
+      localStorage.removeItem("selected_shop_code");
+      boundShopCode = "";
+      activeShopCode = "SHOP001";
+      updateLoginShopUI();
+      document.getElementById("loginShopCode").value = "";
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginModal").classList.remove("hidden");
+    }
+
+    async function refreshCurrentShopUnlockState() {
+      if (!activeShopCode || activeShopCode === "SHOP001" || !navigator.onLine) return;
+      const { data, error } = await db.from("shop_config").select("*").eq("shop_code", activeShopCode).single();
+      if (!error && data) {
+        const prevForceLogoutAt = shopConfig && shopConfig.force_logout_at ? String(shopConfig.force_logout_at) : "";
+        shopConfig = data;
+        updateSmsFeatureVisibility();
+        applyShopInactiveState();
+        updateOnlineSettingsTabVisibility();
+        updateShopLogoutButtonUI();
+        // Force logout if SHOP001 triggered force_logout_at after current session
+        const sessionStart = sessionStorage.getItem("isd_session_started_at_" + activeShopCode) || "";
+        const dbForceAt = data.force_logout_at ? String(data.force_logout_at) : "";
+        if (dbForceAt && dbForceAt !== prevForceLogoutAt && (!sessionStart || Date.parse(dbForceAt) > Date.parse(sessionStart))) {
+          forceLogoutCurrentShopLocal("SHOP001 මගින් මේ shop එක logout කරන ලදී.");
+        }
+      }
+    }
+
+    window.addEventListener("focus", () => refreshCurrentShopUnlockState());
+    setInterval(() => {
+      if (!document.hidden) refreshCurrentShopUnlockState();
+    }, 30000);
+
+    function isCurrentShopUnlockedInSupabase() {
+      if (!shopConfig || activeShopCode === "SHOP001") return false;
+      if (!Object.prototype.hasOwnProperty.call(shopConfig, "code_claimed")) return false;
+      return shopConfig.code_claimed === false;
+    }
+
+    function isClientLogoutAllowed() {
+      if (!shopConfig || activeShopCode === "SHOP001") return true;
+      if (isCurrentShopUnlockedInSupabase()) return true;
+      if (Object.prototype.hasOwnProperty.call(shopConfig, "allow_client_logout")) {
+        return shopConfig.allow_client_logout !== false;
+      }
+      return true;
+    }
+
+    function updateShopLogoutButtonUI() {
+      const btn = document.getElementById("btnShopLogout");
+      if (!btn) return;
+      const show = activeShopCode !== "SHOP001" && isClientLogoutAllowed();
+      btn.classList.toggle("hidden", !show);
+    }
+
+    function forceLogoutCurrentShopLocal(msg) {
+      localStorage.removeItem(BOUND_SHOP_KEY);
+      localStorage.removeItem("selected_shop_code");
+      Object.keys(localStorage)
+        .filter(k => k.startsWith("isd_bound_devices_"))
+        .forEach(k => localStorage.removeItem(k));
+      boundShopCode = "";
+      updateLoginShopUI();
+      document.getElementById("loginShopCode").value = activeShopCode;
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginModal").classList.remove("hidden");
+      toast(msg || `${activeShopCode} logout වුණා.`);
+    }
+
+    async function logoutUnlockedShop() {
+      if (!isClientLogoutAllowed()) {
+        return toast("මේ shop එකේ Logout පහසුකම SHOP001 වලින් OFF කරලා ඇත.");
+      }
+      if (!confirm(`${activeShopCode} shop එකෙන් logout වෙන්නද?`)) return;
+      forceLogoutCurrentShopLocal(`${activeShopCode} logout වුණා. නැවත log වෙන්න.`);
+    }
+
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem("isd_device_id");
+      if (!id) {
+        id = "DEV-" + Math.random().toString(36).substring(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+        localStorage.setItem("isd_device_id", id);
+      }
+      return id;
+    }
+
+    function updateLoginShopUI() {
+      const wrap = document.getElementById("loginShopCodeWrap");
+      const badge = document.getElementById("lockedShopBadge");
+      const badgeText = document.getElementById("lockedShopCodeText");
+      const codeInput = document.getElementById("loginShopCode");
+      if (codeInput) codeInput.readOnly = false;
+      if (boundShopCode) {
+        wrap.classList.add("hidden");
+        badge.classList.remove("hidden");
+        badgeText.textContent = boundShopCode;
+        codeInput.value = boundShopCode;
+      } else {
+        wrap.classList.remove("hidden");
+        badge.classList.add("hidden");
+      }
+    }
+
+    async function handleShopBind() {
+      const code = (boundShopCode || document.getElementById("loginShopCode").value || "").trim().toUpperCase();
+      if (!code) return toast("Shop Code එක ඇතුළත් කරන්න.");
+      const pwd = (document.getElementById("loginPassword").value || "").trim();
+      if (!pwd) return toast("Password එක ඇතුළත් කරන්න.");
+
+      const { data, error } = await db.from("shop_config").select("*").eq("shop_code", code).maybeSingle();
+      if (error) return toast("DB Error: " + error.message);
+      if (!data) return toast(`${code} shop record හමු නොවුණා.`);
+      if (data.is_active === false) return toast("මේ Shop එක lock/inactive කරලා තියෙන්නේ.");
+      // Server-side RPC password check (falls back if RPC not yet deployed)
+      let pwdVerified = false;
+      try {
+        const { data: rpcOk, error: rpcErr } = await db.rpc("verify_shop_login", {
+          p_shop_code: code,
+          p_password: pwd
+        });
+        if (!rpcErr && typeof rpcOk === "boolean") {
+          if (!rpcOk) return toast("Shop Password එක වැරදියි.");
+          pwdVerified = true;
+        }
+      } catch (_) {}
+      if (!pwdVerified && String(data.shop_password || "1234").trim() !== pwd) {
+        return toast("Shop Password එක වැරදියි.");
+      }
+
+      const deviceId = getOrCreateDeviceId();
+      const hasDbClaimCol = Object.prototype.hasOwnProperty.call(data, "code_claimed");
+      const hasDbDevCol = Object.prototype.hasOwnProperty.call(data, "bound_devices");
+
+      let boundDevices = [];
+      if (hasDbDevCol && data.bound_devices) {
+        boundDevices = String(data.bound_devices).split(",").map(s => s.trim()).filter(Boolean);
+      } else {
+        const localDevs = localStorage.getItem("isd_bound_devices_" + code);
+        if (localDevs) boundDevices = localDevs.split(",").map(s => s.trim()).filter(Boolean);
+      }
+
+      const isCodeUnlockedInDb = hasDbClaimCol && (data.code_claimed === false);
+      const isThisDeviceInShop = boundDevices.includes(deviceId);
+
+      if (code !== "SHOP001" && !isCodeUnlockedInDb && boundShopCode && boundShopCode !== code) {
+        return toast(`⚠️ මේ device එක දැනටමත් ${boundShopCode} එකට lock වී ඇත.`);
+      }
+      if (code !== "SHOP001" && isCodeUnlockedInDb && !isThisDeviceInShop && boundDevices.length >= 2) {
+        boundDevices = [];
+      }
+      if (code !== "SHOP001" && !isThisDeviceInShop && boundDevices.length >= 2) {
+        return toast(`⚠️ ${code} දැනටමත් devices 2කට lock වී ඇත.`);
+      }
+      if (code !== "SHOP001" && !isThisDeviceInShop) boundDevices.push(deviceId);
+
+      localStorage.setItem("isd_bound_devices_" + code, boundDevices.join(","));
+      boundShopCode = code;
+      localStorage.setItem(BOUND_SHOP_KEY, code);
+      localStorage.setItem("selected_shop_code", code);
+      activeShopCode = code;
+
+      if (code !== "SHOP001") {
+        const updatePayload = { updated_at: new Date().toISOString() };
+        if (hasDbDevCol) updatePayload.bound_devices = boundDevices.join(",");
+        if (hasDbClaimCol) updatePayload.code_claimed = (boundDevices.length >= 1);
+        if (Object.keys(updatePayload).length > 1) {
+          try {
+            const { error: updErr } = await db.from("shop_config").update(updatePayload).eq("shop_code", code);
+            if (updErr && String(updErr.message || "").toLowerCase().includes("column")) {
+              await db.from("shop_config").update({ updated_at: new Date().toISOString() }).eq("shop_code", code);
+            }
+          } catch (_) {}
+        }
+      }
+
+      sessionStorage.setItem("isd_session_started_at_" + code, new Date().toISOString());
+      document.getElementById("loginModal").classList.add("hidden");
+      await loadConfig();
+      toast(`${code} login සාර්ථකයි!`);
+    }
+
+    function getSettingsLockKey() { return "settings_locked_" + activeShopCode; }
+    function isSettingsLocked() { return localStorage.getItem(getSettingsLockKey()) === "1"; }
+    function getActivePin() { return (shopConfig && shopConfig.settings_pin) ? String(shopConfig.settings_pin) : "9999"; }
+
+    function applyShopInactiveState() {
+      const inactive = Boolean(shopConfig && shopConfig.is_active === false);
+      const banner = document.getElementById("lockBanner");
+      if (banner) banner.classList.toggle("hidden", !inactive);
+      ["tab-reload", "tab-billpay"].forEach(secId => {
+        const sec = document.getElementById(secId);
+        if (!sec) return;
+        sec.querySelectorAll("input, select, textarea, button").forEach(el => {
+          el.disabled = inactive;
+          el.style.opacity = inactive ? "0.5" : "";
+          el.style.pointerEvents = inactive ? "none" : "";
+        });
+      });
+    }
+
+    const SETTINGS_24H_MS = 24 * 60 * 60 * 1000;
+    function getSettingsSavedKey(code) { return "isd_settings_saved_at_" + (code || activeShopCode); }
+    function getSettingsManualUnlockKey(code) { return "isd_settings_24h_unlocked_" + (code || activeShopCode); }
+    function getSettingsManualLockKey(code) { return "isd_settings_24h_locked_" + (code || activeShopCode); }
+
+    async function markSettingsSavedFor24h() {
+      if (isMasterShop001()) return;
+      const nowMs = Date.now();
+      localStorage.removeItem(getSettingsManualUnlockKey(activeShopCode));
+      localStorage.removeItem(getSettingsManualLockKey(activeShopCode));
+      localStorage.setItem(getSettingsSavedKey(activeShopCode), String(nowMs));
+      // Sync to Supabase so lock state applies across all devices/APKs
+      try {
+        await db.from("shop_config").update({
+          settings_saved_at: new Date(nowMs).toISOString(),
+          settings_manual_lock: false,
+          settings_manual_unlock: false,
+          updated_at: new Date(nowMs).toISOString()
+        }).eq("shop_code", activeShopCode);
+      } catch (_) {}
+      updateOnlineSettingsTabVisibility();
+    }
+
+    function isOnlineSettingsHiddenBy24h() {
+      if (isMasterShop001()) return false;
+      // Prefer Supabase cross-device columns when present
+      if (shopConfig) {
+        if (shopConfig.settings_manual_lock === true) return true;
+        if (shopConfig.settings_manual_unlock === true) return false;
+        if (shopConfig.settings_saved_at) {
+          const savedAtDb = Date.parse(shopConfig.settings_saved_at);
+          if (!Number.isNaN(savedAtDb)) return (Date.now() - savedAtDb) >= SETTINGS_24H_MS;
+        }
+      }
+      if (localStorage.getItem(getSettingsManualLockKey(activeShopCode)) === "1") return true;
+      if (localStorage.getItem(getSettingsManualUnlockKey(activeShopCode)) === "1") return false;
+      const rawTs = localStorage.getItem(getSettingsSavedKey(activeShopCode));
+      if (!rawTs) return false;
+      const savedAt = parseInt(rawTs, 10);
+      if (!savedAt || Number.isNaN(savedAt)) return false;
+      return (Date.now() - savedAt) >= SETTINGS_24H_MS;
+    }
+
+    function updateOnlineSettingsTabVisibility() {
+      const settingsBtn = document.querySelector(".tab-btn[onclick*=\"showTab('settings'\"]");
+      const settingsSec = document.getElementById("tab-settings");
+      const hidden24 = isOnlineSettingsHiddenBy24h();
+      if (settingsBtn) {
+        settingsBtn.classList.toggle("hidden", hidden24);
+        if (hidden24 && settingsBtn.classList.contains("active")) {
+          if (settingsSec) settingsSec.classList.add("hidden");
+          const firstTab = document.querySelector(".tab-btn[onclick*=\"showTab('reload'\"]");
+          showTab("reload", firstTab);
+        }
+      }
+    }
+
+    function applySettingsLockUI() {
+      const locked = isSettingsLocked();
+      document.getElementById("settingsFormBody").classList.toggle("hidden", locked);
+      document.getElementById("btnLockSettings").classList.toggle("hidden", locked);
+      document.getElementById("btnUnlockSettings").classList.toggle("hidden", !locked);
+      document.getElementById("settingsLockStatus").textContent = locked ? "🔒 Online Settings Locked" : "🔓 Online Settings Unlocked";
+      document.getElementById("settingsLockHint").textContent = locked ? "Settings වෙනස් කරන්න PIN එක ගහලා Unlock කරන්න." : "Settings lock කරන්න PIN එක ගහලා Lock Settings click කරන්න.";
+    }
+
+    function lockSettings() {
+      const entered = document.getElementById("settingsPinInput").value.trim();
+      if (!entered) return toast("PIN එක ඇතුළත් කරන්න.");
+      if (entered !== getActivePin()) return toast("PIN එක වැරදියි.");
+      localStorage.setItem(getSettingsLockKey(), "1");
+      document.getElementById("settingsPinInput").value = "";
+      applySettingsLockUI();
+      toast("Online Settings locked!");
+    }
+
+    function unlockSettings() {
+      const entered = document.getElementById("settingsPinInput").value.trim();
+      if (entered !== getActivePin()) return toast("වැරදි PIN එකක්!");
+      localStorage.setItem(getSettingsLockKey(), "0");
+      document.getElementById("settingsPinInput").value = "";
+      applySettingsLockUI();
+      toast("Online Settings unlocked!");
+    }
+
+    function detectNetwork(num) {
+      const p = num.replace(/\D/g, "").slice(0, 3);
+      const prefixes = (shopConfig && shopConfig.network_prefixes) ? shopConfig.network_prefixes : DEFAULT_PREFIXES;
+      for (const [net, list] of Object.entries(prefixes)) {
+        if (Array.isArray(list) && list.includes(p)) return net;
+      }
+      return "Other";
+    }
+
+    function onPhoneInput() {
+      const val = document.getElementById("phone").value;
+      if (val.length >= 3) document.getElementById("network").value = detectNetwork(val);
+    }
+
+    const I18N = {
+      si: {
+        tabs: ["නව රීලෝඩ්", "බිල් ගෙවීම්", "ණය වාර්තාව", "බිල් වාර්තාව", "දෛනික සාරාංශය", "ඔන්ලයින් සැකසුම්"],
+        logoutBtn: "🚪 ලොග් අවුට්",
+        cashBtn: "💵 මුදලට / සාමාන්‍ය රීලෝඩ්",
+        creditBtn: "📝 ණයට රීලෝඩ් (App Launch)",
+        lblPhone: "දුරකථන අංකය *", phPhone: "0771234567", lblNetwork: "ජාලය (Auto Detect / Manual)",
+        lblAmount: "මුදල (Rs.) *", phAmount: "100", lblCustomer: "පාරිභෝගික නම (Optional)", phCustomer: "නම (අත්‍යවශ්‍ය නැත)...",
+        submitCredit: "ණය සේව් කර Reload App එක විවෘත කරන්න", submitCash: "මුදලට රීලෝඩ් කරන්න",
+        billCashBtn: "💵 මුදලට බිල් ගෙවීම", billCreditBtn: "📝 ණයට බිල් ගෙවීම",
+        lblBillCat: "බිල් වර්ගය *", lblBillAcc: "ගිණුම් / Reference / අංකය *", phBillAcc: "ගිණුම් හෝ Reference අංකය...",
+        billInfo: "Save කළ ගමන් <b>Account Number එක auto copy</b> වෙලා තෝරපු <b>eZ Cash / mCash</b> app එක Play Store නැතුව කෙලින්ම open වෙයි.",
+        submitBillEz: "බිල් සේව් කර eZ Cash විවෘත කරන්න", submitBillMc: "බිල් සේව් කර mCash විවෘත කරන්න",
+        statDue: "ගෙවීමට ඇති මුළු ණය", statFee: "පැය 48+ ප්‍රමාද ගාස්තු", statRem: "සිහිකැඳවීම් (Reminders)",
+        phSearchReload: "දුරකථන අංකය හෝ නම සොයන්න...", btnRefresh: "🔄 Refresh",
+        thDateHrs: "දිනය / පැය", thCustPhone: "පාරිභෝගිකයා / අංකය", thNetwork: "ජාලය",
+        thAmount: "මුදල", thLateFee: "ප්‍රමාද ගාස්තුව", thBalance: "ශේෂය", thActions: "ක්‍රියා",
+        phSearchBill: "ගිණුම, වර්ගය හෝ නම සොයන්න...", thCatMethod: "වර්ගය / ක්‍රමය", thAccCust: "ගිණුම / පාරිභෝගිකයා",
+        btnSaveSettings: "සියලු Online Settings Save කරන්න", creditLimitLbl: "Global Credit Limit (Rs. - SHOP001)",
+        creditWarn: (phone, count, due) => `⚠️ අවවාදයයි: ${phone} සඳහා දැනටමත් ගෙවීමට ඇති Credit (${count} ක්, මුළු ශේෂය Rs. ${due.toFixed(2)}) තිබේ. තවත් Credit එකක් දාන්නද?`,
+        billWarn: (acc, count, due) => `⚠️ අවවාදයයි: ${acc} සඳහා දැනටමත් ගෙවීමට ඇති Credit Bill (${count} ක්, මුළු ශේෂය Rs. ${due.toFixed(2)}) තිබේ. තවත් Credit Bill එකක් දාන්නද?`,
+        limitExceeded: (limit, nextTotal) => `⚠️ Credit Limit (Rs. ${limit.toFixed(2)}) ඉක්මවා යයි! (මුළු Credit: Rs. ${nextTotal.toFixed(2)})`
+      },
+      ta: {
+        tabs: ["புதிய ரீலோட்", "பில் கட்டணம்", "கடன் அறிக்கை", "பில் அறிக்கை", "தினசரி சுருக்கம்", "ஆன்லைன் அமைப்புகள்"],
+        logoutBtn: "🚪 வெளியேறு",
+        cashBtn: "💵 பணம் / சாதாரண ரீலோட்", creditBtn: "📝 கடன் ரீலோட் (செயலி திறப்பு)",
+        lblPhone: "தொலைபேசி எண் *", phPhone: "0771234567", lblNetwork: "நெட்வொர்க் (Auto Detect / Manual)",
+        lblAmount: "தொகை (Rs.) *", phAmount: "100", lblCustomer: "வாடிக்கையாளர் பெயர் (விருப்பம்)", phCustomer: "பெயர் (விருப்பம்)...",
+        submitCredit: "கடன் சேமி & ரீலோட் செயலியைத் திற", submitCash: "பண ரீலோட் செய்க",
+        billCashBtn: "💵 பண பில் கட்டணம்", billCreditBtn: "📝 கடன் பில் கட்டணம்",
+        lblBillCat: "பில் வகை *", lblBillAcc: "கணக்கு / குறிப்பு எண் *", phBillAcc: "கணக்கு அல்லது குறிப்பு எண்ணை உள்ளிடவும்...",
+        billInfo: "சேமித்தவுடன் <b>Account Number தானாக copy</b> ஆகி <b>eZ Cash / mCash</b> செயலி Play Store இல்லாமல் திறக்கும்.",
+        submitBillEz: "பில் சேமி & eZ Cash திற", submitBillMc: "பில் சேமி & mCash திற",
+        statDue: "நிலுவை மொத்த கடன்", statFee: "48மணி+ தாமதக் கட்டணம்", statRem: "நினைவூட்டல்கள்",
+        phSearchReload: "எண் அல்லது பெயரைத் தேடுக...", btnRefresh: "🔄 புதுப்பி",
+        thDateHrs: "திகதி / மணி", thCustPhone: "வாடிக்கையாளர் / எண்", thNetwork: "நெட்வொர்க்",
+        thAmount: "தொகை", thLateFee: "தாமதக் கட்டணம்", thBalance: "மீதி", thActions: "செயல்கள்",
+        phSearchBill: "கணக்கு, வகை அல்லது பெயரைத் தேடுக...", thCatMethod: "வகை / முறை", thAccCust: "கணக்கு / வாடிக்கையாளர்",
+        btnSaveSettings: "அனைத்து Online Settings சேமி", creditLimitLbl: "பொது கடன் வரம்பு (Rs. - SHOP001)",
+        creditWarn: (phone, count, due) => `⚠️ எச்சரிக்கை: ${phone} எண்ணிற்கு ஏற்கனவே நிலுவையில் உள்ள கடன் (${count} எண்ணிக்கை, மொத்தம் Rs. ${due.toFixed(2)}) உள்ளது. மேலும் ஒரு கடன் பதிய வேண்டுமா?`,
+        billWarn: (acc, count, due) => `⚠️ எச்சரிக்கை: ${acc} கணக்கிற்கு ஏற்கனவே நிலுவையில் உள்ள கடன் பில் (${count} எண்ணிக்கை, மொத்தம் Rs. ${due.toFixed(2)}) உள்ளது. மேலும் ஒரு கடன் பில் பதிய வேண்டுமா?`,
+        limitExceeded: (limit, nextTotal) => `⚠️ கடன் வரம்பு (Rs. ${limit.toFixed(2)}) மீறுகிறது! (மொத்த கடன்: Rs. ${nextTotal.toFixed(2)})`
+      },
+      en: {
+        tabs: ["New Reload", "Bill Pay", "Credit Report", "Bill Report", "Daily Summary", "Online Settings"],
+        logoutBtn: "🚪 Logout",
+        cashBtn: "💵 Cash / Normal Reload", creditBtn: "📝 Credit Reload (App Launch)",
+        lblPhone: "Phone Number *", phPhone: "0771234567", lblNetwork: "Network (Auto Detect / Manual)",
+        lblAmount: "Amount (Rs.) *", phAmount: "100", lblCustomer: "Customer Name (Optional)", phCustomer: "Optional name...",
+        submitCredit: "Save Credit & Open Reload App", submitCash: "Process Cash Reload",
+        billCashBtn: "💵 Cash Bill Pay", billCreditBtn: "📝 Credit Bill Pay",
+        lblBillCat: "Bill Category *", lblBillAcc: "Account / Reference / Phone *", phBillAcc: "Enter account / ref number...",
+        billInfo: "Save කළ ගමන් <b>Account Number එක auto copy</b> වෙලා තෝරපු <b>eZ Cash / mCash</b> app එක Play Store නැතුව කෙලින්ම open වෙයි.",
+        submitBillEz: "Save Bill & Open eZ Cash", submitBillMc: "Save Bill & Open mCash",
+        statDue: "Total Pending Due", statFee: "48h+ Late Fees", statRem: "Reminders Due",
+        phSearchReload: "Search phone or name...", btnRefresh: "🔄 Refresh",
+        thDateHrs: "Date / Hrs", thCustPhone: "Customer / Phone", thNetwork: "Network",
+        thAmount: "Amount", thLateFee: "Late Fee", thBalance: "Balance Due", thActions: "Actions",
+        phSearchBill: "Search account, category or name...", thCatMethod: "Category / Method", thAccCust: "Account / Customer",
+        btnSaveSettings: "Save All Online Settings", creditLimitLbl: "Global Credit Limit (Rs. - SHOP001)",
+        creditWarn: (phone, count, due) => `⚠️ Warning: ${phone} already has unpaid credit (${count} item(s), total due Rs. ${due.toFixed(2)}). Add another credit?`,
+        billWarn: (acc, count, due) => `⚠️ Warning: ${acc} already has unpaid credit bill(s) (${count} item(s), total due Rs. ${due.toFixed(2)}). Add another credit bill?`,
+        limitExceeded: (limit, nextTotal) => `⚠️ Credit Limit (Rs. ${limit.toFixed(2)}) exceeded! (Total Credit: Rs. ${nextTotal.toFixed(2)})`
+      }
+    };
+
+    const GLOBAL_CREDIT_LIMIT_KEY = "isd_global_credit_limit_rs";
+    let appLang = localStorage.getItem("isd_app_lang") || "si";
+
+    function getLangPack() { return I18N[appLang] || I18N.si; }
+
+    function getGlobalCreditLimit() {
+      if (shopConfig && typeof shopConfig.credit_limit !== "undefined" && shopConfig.credit_limit !== null && shopConfig.credit_limit !== "") {
+        const n = parseFloat(shopConfig.credit_limit);
+        if (!Number.isNaN(n) && n >= 0) return n;
+      }
+      const raw = localStorage.getItem(GLOBAL_CREDIT_LIMIT_KEY);
+      if (raw !== null && raw !== "") {
+        const n = parseFloat(raw);
+        if (!Number.isNaN(n) && n >= 0) return n;
+      }
+      return 0;
+    }
+
+    function setTextById(id, txt) { const el = document.getElementById(id); if (el && txt) el.textContent = txt; }
+    function setPlaceholderById(id, txt) { const el = document.getElementById(id); if (el && txt) el.placeholder = txt; }
+
+    function applyLanguageUI() {
+      const pack = getLangPack();
+      const tabBtns = document.querySelectorAll("header .tabs .tab-btn");
+      for (let i = 0; i < Math.min(pack.tabs.length, tabBtns.length); i++) tabBtns[i].textContent = pack.tabs[i];
+      setTextById("btnShopLogout", pack.logoutBtn);
+      setTextById("btnCash", pack.cashBtn);
+      setTextById("btnCredit", pack.creditBtn);
+      setTextById("submitBtn", currentMode === "credit" ? pack.submitCredit : pack.submitCash);
+
+      const reloadLabels = document.querySelectorAll("#tab-reload .field label");
+      if (reloadLabels[0]) reloadLabels[0].textContent = pack.lblPhone;
+      if (reloadLabels[1]) reloadLabels[1].textContent = pack.lblNetwork;
+      if (reloadLabels[2]) reloadLabels[2].textContent = pack.lblAmount;
+      if (reloadLabels[3]) reloadLabels[3].textContent = pack.lblCustomer;
+
+      setPlaceholderById("phone", pack.phPhone);
+      setPlaceholderById("amount", pack.phAmount);
+      setPlaceholderById("customerName", pack.phCustomer);
+
+      setTextById("btnBillCash", pack.billCashBtn);
+      setTextById("btnBillCredit", pack.billCreditBtn);
+      const billLabels = document.querySelectorAll("#tab-billpay .field label");
+      if (billLabels[0]) billLabels[0].textContent = pack.lblBillCat;
+      if (billLabels[1]) billLabels[1].textContent = pack.lblBillAcc;
+      if (billLabels[2]) billLabels[2].textContent = pack.lblAmount;
+      if (billLabels[3]) billLabels[3].textContent = pack.lblCustomer;
+
+      setPlaceholderById("billAccount", pack.phBillAcc);
+      setPlaceholderById("billAmount", pack.phAmount);
+      setPlaceholderById("billCustomer", pack.phCustomer);
+      const billInfoSpan = document.querySelector("#tab-billpay .info-line span:last-child");
+      if (billInfoSpan) billInfoSpan.innerHTML = pack.billInfo;
+      setTextById("billSubmitBtn", billMethod === "eZ Cash" ? pack.submitBillEz : pack.submitBillMc);
+
+      const repStats = document.querySelectorAll("#tab-report .stat-box .sub");
+      if (repStats[0]) repStats[0].textContent = pack.statDue;
+      if (repStats[1]) repStats[1].textContent = pack.statFee;
+      if (repStats[2]) repStats[2].textContent = pack.statRem;
+      setPlaceholderById("searchBox", pack.phSearchReload);
+      const repRefresh = document.querySelector("#tab-report button[onclick*=\"loadReport()\"]");
+      if (repRefresh) repRefresh.textContent = pack.btnRefresh;
+
+      const repThs = document.querySelectorAll("#tab-report thead th");
+      if (repThs.length >= 7) {
+        repThs[0].textContent = pack.thDateHrs; repThs[1].textContent = pack.thCustPhone; repThs[2].textContent = pack.thNetwork;
+        repThs[3].textContent = pack.thAmount; repThs[4].textContent = pack.thLateFee; repThs[5].textContent = pack.thBalance; repThs[6].textContent = pack.thActions;
+      }
+
+      const billStats = document.querySelectorAll("#tab-billreport .stat-box .sub");
+      if (billStats[0]) billStats[0].textContent = pack.statDue;
+      if (billStats[1]) billStats[1].textContent = pack.statFee;
+      if (billStats[2]) billStats[2].textContent = pack.statRem;
+      setPlaceholderById("billSearchBox", pack.phSearchBill);
+      const billRefresh = document.querySelector("#tab-billreport button[onclick*=\"loadBillReport()\"]");
+      if (billRefresh) billRefresh.textContent = pack.btnRefresh;
+
+      const billThs = document.querySelectorAll("#tab-billreport thead th");
+      if (billThs.length >= 7) {
+        billThs[0].textContent = pack.thDateHrs; billThs[1].textContent = pack.thCatMethod; billThs[2].textContent = pack.thAccCust;
+        billThs[3].textContent = pack.thAmount; billThs[4].textContent = pack.thLateFee; billThs[5].textContent = pack.thBalance; billThs[6].textContent = pack.thActions;
+      }
+
+      const saveBtn = document.querySelector("#settingsFormBody button.primary-btn");
+      if (saveBtn) saveBtn.textContent = pack.btnSaveSettings;
+      const limLbl = document.getElementById("lblMasterCreditLimit");
+      if (limLbl) limLbl.textContent = pack.creditLimitLbl;
+    }
+
+    function setAppLanguage(lang) {
+      appLang = I18N[lang] ? lang : "si";
+      localStorage.setItem("isd_app_lang", appLang);
+      const sel = document.getElementById("langSelect");
+      if (sel) sel.value = appLang;
+      applyLanguageUI();
+    }
+
+    async function getUnpaidCreditStatsForBillAccount(accountNo) {
+      const { data, error } = await db
+        .from("bill_payments")
+        .select("amount, paid_amount, status, payment_type")
+        .eq("shop_code", activeShopCode)
+        .eq("account_no", accountNo)
+        .eq("payment_type", "credit")
+        .neq("status", "paid");
+      if (error) throw new Error("Bill credit check failed: " + error.message);
+      if (!Array.isArray(data) || data.length === 0) return { count: 0, due: 0 };
+      let due = 0;
+      data.forEach(r => { due += Math.max(0, Number(r.amount || 0) - Number(r.paid_amount || 0)); });
+      return { count: data.length, due };
+    }
+
+    async function getUnpaidCreditStatsForPhone(phone) {
+      const { data, error } = await db.from("credit_reloads").select("amount, paid_amount, status").eq("shop_code", activeShopCode).eq("phone", phone).neq("status", "paid");
+      if (error) throw new Error("Credit check failed: " + error.message);
+      if (!Array.isArray(data) || data.length === 0) return { count: 0, due: 0 };
+      let due = 0;
+      data.forEach(r => { due += Math.max(0, Number(r.amount || 0) - Number(r.paid_amount || 0)); });
+      return { count: data.length, due };
+    }
+
+    async function getShopTotalUnpaidCredit() {
+      if (!activeShopCode) throw new Error("Shop is not selected. Credit limit check cancelled.");
+      const { data, error } = await db.rpc("get_shop_total_credit_due", { p_shop_code: activeShopCode });
+      if (error) throw new Error("Credit limit check failed: " + error.message);
+      const total = Number(data);
+      if (!Number.isFinite(total) || total < 0) throw new Error("Credit limit check returned invalid data. Transaction cancelled.");
+      return total;
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById("btnCash").className = "toggle-btn" + (mode === "cash" ? " active-cash" : "");
+      document.getElementById("btnCredit").className = "toggle-btn" + (mode === "credit" ? " active-credit" : "");
+      document.getElementById("customerWrap").style.display = mode === "credit" ? "flex" : "none";
+      const pack = getLangPack();
+      document.getElementById("submitBtn").textContent = mode === "credit" ? pack.submitCredit : pack.submitCash;
+    }
+
+    function setBillMethod(method) {
+      billMethod = method;
+      document.getElementById("btnEzCash").className = "toggle-btn" + (method === "eZ Cash" ? " active-ez" : "");
+      document.getElementById("btnMCash").className = "toggle-btn" + (method === "mCash" ? " active-mc" : "");
+      applyLanguageUI();
+    }
+
+    function setBillPayType(t) {
+      billPayType = t;
+      document.getElementById("btnBillCash").className = "toggle-btn" + (t === "cash" ? " active-cash" : "");
+      document.getElementById("btnBillCredit").className = "toggle-btn" + (t === "credit" ? " active-credit" : "");
+    }
+
+    function showTab(name, btn) {
+      ["reload", "billpay", "report", "billreport", "summary", "settings"].forEach(t => {
+        const el = document.getElementById("tab-" + t);
+        if (el) el.classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      applyShopInactiveState();
+      if (name === "report") { loadReport(); applyShopInactiveState(); }
+      if (name === "billreport") loadBillReport();
+      if (name === "summary") loadDailySummary();
+      if (name === "settings") { applySettingsLockUI(); updateMasterSwitchUI(); }
+    }
+
+    function populateBillCategories(list) {
+      const sel = document.getElementById("billCategory");
+      const items = (Array.isArray(list) && list.length) ? list : DEFAULT_CATEGORIES;
+      sel.innerHTML = items.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    }
+
+    async function loadConfig() {
+      const { data, error } = await db.from("shop_config").select("*").eq("shop_code", activeShopCode).single();
+      if (error || !data) {
+        document.getElementById("shopTitle").textContent = "Shop: " + activeShopCode + " (Config Error)";
+        populateBillCategories(DEFAULT_CATEGORIES);
+        return;
+      }
+      shopConfig = data;
+      const shopName = data.shop_name || activeShopCode;
+      document.title = shopName;
+      document.getElementById("headerShopName").textContent = `⚡ ${shopName}`;
+      document.getElementById("shopTitle").textContent = `${data.shop_code} • ${data.is_active ? "Online" : "Locked"}`;
+      applyShopInactiveState();
+
+      document.getElementById("cfgName").value = shopName;
+      document.getElementById("cfgShopPassword").value = data.shop_password || "1234";
+      document.getElementById("cfgSettingsPin").value = data.settings_pin || "9999";
+      document.getElementById("cfgRemHours").value = data.reminder_hours ?? 24;
+      document.getElementById("cfgHours").value = data.late_fee_hours ?? 48;
+      document.getElementById("cfgPercent").value = data.late_fee_percent ?? 10;
+      const limInput = document.getElementById("cfgCreditLimit");
+      if (limInput) {
+        const rawDbLim = (data && data.credit_limit !== undefined && data.credit_limit !== null) ? parseFloat(data.credit_limit) : null;
+        if (rawDbLim !== null && !Number.isNaN(rawDbLim) && rawDbLim >= 0) localStorage.setItem(GLOBAL_CREDIT_LIMIT_KEY, String(rawDbLim));
+        limInput.value = getGlobalCreditLimit();
+        limInput.disabled = !isMasterShop001();
+      }
+      const limWrap = document.getElementById("masterCreditLimitWrap");
+      if (limWrap) limWrap.classList.toggle("hidden", !isMasterShop001());
+      document.getElementById("cfgLateEnabled").checked = data.late_fee_enabled !== false;
+      document.getElementById("cfgAutoCopy").checked = data.auto_copy_enabled !== false;
+      document.getElementById("cfgIsActive").checked = data.is_active !== false;
+
+      document.getElementById("cfgDialog").value = data.dialog_package || "";
+      document.getElementById("cfgMobitel").value = data.mobitel_package || "";
+      document.getElementById("cfgHutch").value = data.hutch_package || "";
+      document.getElementById("cfgAirtel").value = data.airtel_package || "";
+      document.getElementById("cfgDefault").value = data.default_package || "";
+      document.getElementById("cfgEzCash").value = data.ezcash_package || "";
+      document.getElementById("cfgMCash").value = data.mcash_package || "";
+
+      document.getElementById("cfgWaTemplate").value =
+        data.wa_reminder_template || "ආයුබෝවන් {name}, ඔබගේ {network} ({phone}) credit reload මුදල Rs.{amount} ක් ගෙවීමට ඉතිරිව ඇත.";
+
+      updateSmsFeatureVisibility();
+      const smsEnEl = document.getElementById("cfgSmsEnabled");
+      if (smsEnEl) smsEnEl.checked = data.sms_enabled === true;
+      const smsEpEl = document.getElementById("cfgSmsEndpoint");
+      if (smsEpEl) smsEpEl.value = data.sms_endpoint || "";
+      const smsTplEl = document.getElementById("cfgSmsTemplate");
+      if (smsTplEl) smsTplEl.value = data.sms_template || "{shop}: {name} ({phone}) {network} reload Rs.{amount} pending.";
+
+      const cats = Array.isArray(data.bill_categories) && data.bill_categories.length ? data.bill_categories : DEFAULT_CATEGORIES;
+      populateBillCategories(cats);
+      document.getElementById("cfgBillCategories").value = cats.join(", ");
+      document.getElementById("cfgPrefixes").value = JSON.stringify(data.network_prefixes || DEFAULT_PREFIXES, null, 2);
+      renderRemoteConfigUI(data);
+      updateOnlineSettingsTabVisibility();
+      applySettingsLockUI();
+      updateMasterSwitchUI();
+      updateShopLogoutButtonUI();
+      applyLanguageUI();
+      updateOfflineQueueUI();
+    }
+
+    function getPackageForNetwork(network) {
+      if (!shopConfig) return "";
+      const map = { Dialog: shopConfig.dialog_package, Mobitel: shopConfig.mobitel_package, Hutch: shopConfig.hutch_package, Airtel: shopConfig.airtel_package };
+      return map[network] || shopConfig.default_package || "";
+    }
+
+    function getPackageForBillMethod(method) {
+      if (!shopConfig) return "";
+      return method === "eZ Cash" ? (shopConfig.ezcash_package || "") : (shopConfig.mcash_package || "");
+    }
+
+    async function copyText(val) {
+      if (shopConfig && shopConfig.auto_copy_enabled === false) return;
+      try { await navigator.clipboard.writeText(val); } catch (_) {}
+    }
+
+    function openExternalApp(pkg, ref, amount) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.openApp === "function") {
+        window.AndroidBridge.openApp(pkg, ref, String(amount));
+        return true;
+      }
+      return false;
+    }
+
+    async function submitReload() {
+      if (shopConfig && shopConfig.is_active === false) return toast("Account is inactive / locked.");
+      const phone = document.getElementById("phone").value.replace(/\D/g, "");
+      const network = document.getElementById("network").value;
+      const amount = parseFloat(document.getElementById("amount").value);
+      const customer_name = document.getElementById("customerName").value.trim() || null;
+
+      if (phone.length < 9 || !amount || amount <= 0) return toast("Phone number එකයි valid amount එකයි දාන්න.");
+
+      const payload = currentMode === "cash"
+        ? { shop_code: activeShopCode, phone, network, customer_name, amount, paid_amount: amount, status: "paid", reload_type: "cash", settled_at: new Date().toISOString() }
+        : { shop_code: activeShopCode, phone, network, customer_name, amount, paid_amount: 0, status: "unpaid", reload_type: "credit" };
+
+      if (!navigator.onLine) {
+        enqueueOfflineAction("credit_reloads", payload, `${network} ${phone} Rs.${amount}`);
+        const pkg = getPackageForNetwork(network);
+        if (pkg) openExternalApp(pkg, phone, amount);
+        document.getElementById("phone").value = ""; document.getElementById("amount").value = ""; document.getElementById("customerName").value = "";
+        return;
+      }
+
+      if (currentMode === "cash") {
+        try { await saveTransactionSafely("credit_reloads", payload, 0); }
+        catch (e) {
+          if (!navigator.onLine) enqueueOfflineAction("credit_reloads", payload, `Cash ${network} ${phone}`);
+          else return toast("Save failed: " + e.message);
+          return;
+        }
+        const pkg = getPackageForNetwork(network);
+        const launched = pkg ? openExternalApp(pkg, phone, amount) : false;
+        toast(launched ? `Cash reload saved. Opening ${pkg}...` : `Cash reload saved: ${network} ${phone} - Rs.${amount}`);
+        document.getElementById("phone").value = ""; document.getElementById("amount").value = ""; document.getElementById("customerName").value = "";
+        return;
+      }
+
+      const pack = getLangPack();
+      const limit = getGlobalCreditLimit();
+      try {
+        if (limit > 0) {
+          const currentTotalDue = await getShopTotalUnpaidCredit();
+          if ((currentTotalDue + amount) > limit) return toast(pack.limitExceeded(limit, currentTotalDue + amount));
+        }
+      } catch (e) {
+        return toast(e.message || "Credit limit check failed. Transaction cancelled.");
+      }
+
+      let existing;
+      try { existing = await getUnpaidCreditStatsForPhone(phone); }
+      catch (e) { return toast(e.message || "Customer credit check failed. Transaction cancelled."); }
+      if (existing.count > 0 && !confirm(pack.creditWarn(phone, existing.count, existing.due))) return;
+
+      await copyText(phone);
+      try {
+        await saveTransactionSafely("credit_reloads", payload, getGlobalCreditLimit());
+      } catch (e) {
+        if (String(e.message || "").includes("CREDIT_LIMIT_EXCEEDED")) return toast(pack.limitExceeded(getGlobalCreditLimit(), amount));
+        if (!navigator.onLine) enqueueOfflineAction("credit_reloads", payload, `Credit ${network} ${phone}`);
+        else toast("Credit reload save failed; no transaction was created. " + e.message);
+        return;
+      }
+
+      const pkg = getPackageForNetwork(network);
+      const launched = pkg ? openExternalApp(pkg, phone, amount) : false;
+      if (shopConfig && shopConfig.sms_enabled === true) {
+        const smsMsg = buildSmsMessage({ phone, customer_name, network, amount }, amount);
+        await sendSmsViaSupabase(phone, smsMsg, "credit_created");
+      }
+      toast(launched ? `Saved! Opening ${pkg}...` : `Saved! (Package: ${pkg || "not set"})`);
+      document.getElementById("phone").value = ""; document.getElementById("amount").value = ""; document.getElementById("customerName").value = "";
+    }
+
+    async function submitBillPay() {
+      if (shopConfig && shopConfig.is_active === false) return toast("Account is inactive / locked.");
+      const bill_category = document.getElementById("billCategory").value;
+      const account_no = document.getElementById("billAccount").value.trim();
+      const amount = parseFloat(document.getElementById("billAmount").value);
+      const customer_name = document.getElementById("billCustomer").value.trim() || null;
+
+      if (!account_no || !amount || amount <= 0) return toast("Account number එකයි valid amount එකයි දාන්න.");
+
+      const isCredit = billPayType === "credit";
+      const payload = {
+        shop_code: activeShopCode, method: billMethod, bill_category, account_no, customer_name,
+        payment_type: billPayType, amount, paid_amount: isCredit ? 0 : amount,
+        status: isCredit ? "unpaid" : "paid", settled_at: isCredit ? null : new Date().toISOString()
+      };
+
+      if (!navigator.onLine) {
+        enqueueOfflineAction("bill_payments", payload, `${billMethod} ${account_no} Rs.${amount}`);
+        const pkg = getPackageForBillMethod(billMethod);
+        if (pkg) openExternalApp(pkg, account_no, amount);
+        document.getElementById("billAccount").value = ""; document.getElementById("billAmount").value = ""; document.getElementById("billCustomer").value = "";
+        return;
+      }
+
+      if (isCredit) {
+        let existingBill;
+        try { existingBill = await getUnpaidCreditStatsForBillAccount(account_no); }
+        catch (e) { return toast(e.message || "Bill duplicate check failed. Cancelled."); }
+        if (existingBill.count > 0 && !confirm(getLangPack().billWarn(account_no, existingBill.count, existingBill.due))) return;
+
+        const limit = getGlobalCreditLimit();
+        if (limit > 0) {
+          try {
+            const currentTotalDue = await getShopTotalUnpaidCredit();
+            const nextTotal = currentTotalDue + amount;
+            if (nextTotal > limit) return toast(getLangPack().limitExceeded(limit, nextTotal));
+          } catch (e) {
+            return toast(e.message || "Credit limit check failed. Bill was not saved.");
+          }
+        }
+      }
+
+      await copyText(account_no);
+      try {
+        await saveTransactionSafely("bill_payments", payload, isCredit ? getGlobalCreditLimit() : 0);
+      } catch (e) {
+        if (String(e.message || "").includes("CREDIT_LIMIT_EXCEEDED")) return toast(getLangPack().limitExceeded(getGlobalCreditLimit(), amount));
+        if (!navigator.onLine) enqueueOfflineAction("bill_payments", payload, `Bill ${account_no}`);
+        else return toast("Bill save failed; no transaction was created. " + e.message);
+        return;
+      }
+      const pkg = getPackageForBillMethod(billMethod);
+      const launched = pkg ? openExternalApp(pkg, account_no, amount) : false;
+      toast(launched ? `Bill saved! Opening ${billMethod}...` : `Bill saved! (${billMethod} package: ${pkg || "not set"})`);
+      document.getElementById("billAccount").value = ""; document.getElementById("billAmount").value = ""; document.getElementById("billCustomer").value = "";
+    }
+
+    async function loadReport() {
+      const { data, error } = await db.from("credit_reloads_report").select("*").eq("shop_code", activeShopCode).order("created_at", { ascending: false });
+      if (error) return toast("Report error: " + error.message);
+      reportRows = data || [];
+      renderReport();
+    }
+
+    function updateSmsFeatureVisibility() {
+      const enabledInDb = Boolean(shopConfig && shopConfig.sms_enabled === true);
+      const showSettingsSms = isMasterShop001() || enabledInDb;
+      document.querySelectorAll(".sms-feature-field").forEach(el => el.classList.toggle("hidden", !showSettingsSms));
+      if (typeof reportRows !== "undefined" && Array.isArray(reportRows) && reportRows.length) renderReport();
+    }
+
+    function buildSmsMessage(r, amountOverride) {
+      const tpl = (shopConfig && shopConfig.sms_template) ? shopConfig.sms_template : "{shop}: {name} ({phone}) {network} reload Rs.{amount} pending.";
+      const amt = (typeof amountOverride !== "undefined") ? Number(amountOverride) : Number(r.balance_due || r.amount || 0);
+      return tpl.replaceAll("{name}", (r && r.customer_name) ? r.customer_name : "Customer")
+        .replaceAll("{network}", (r && r.network) ? r.network : "")
+        .replaceAll("{phone}", (r && r.phone) ? r.phone : "")
+        .replaceAll("{amount}", amt.toFixed(2))
+        .replaceAll("{shop}", (shopConfig && shopConfig.shop_name) ? shopConfig.shop_name : activeShopCode);
+    }
+
+    async function sendSmsViaSupabase(phone, messageText, purpose) {
+      if (shopConfig && shopConfig.sms_enabled === false) return toast("SMS Disabled in settings.");
+      const cleanPhone = String(phone || "").replace(/\D/g, "");
+      if (cleanPhone.length < 9) return toast("Valid phone number required for SMS.");
+      const { error } = await db.from("sms_notifications").insert({ shop_code: activeShopCode, phone: cleanPhone, message: messageText, purpose: purpose || "credit_reminder", status: "queued" });
+      if (error) return toast("SMS Queue Error: " + error.message);
+      const endpoint = (shopConfig && shopConfig.sms_endpoint) ? String(shopConfig.sms_endpoint).trim() : "";
+      if (endpoint) {
+        try {
+          await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shop_code: activeShopCode, phone: cleanPhone, message: messageText, purpose: purpose || "credit_reminder" }) });
+        } catch (_) {}
+      }
+      toast(`SMS sent/queued via Supabase (${cleanPhone})!`);
+    }
+
+    async function sendCreditRowSms(encodedRow) {
+      try {
+        const r = JSON.parse(decodeURIComponent(encodedRow));
+        await sendSmsViaSupabase(r.phone, buildSmsMessage(r, r.balance_due), "credit_reminder");
+      } catch (_) { toast("SMS send error."); }
+    }
+
+    function buildWaMessage(r) {
+      const tpl = (shopConfig && shopConfig.wa_reminder_template) ? shopConfig.wa_reminder_template : "ආයුබෝවන් {name}, ඔබගේ {network} ({phone}) credit reload මුදල Rs.{amount} ක් ගෙවීමට ඉතිරිව ඇත.";
+      return tpl.replaceAll("{name}", r.customer_name || "").replaceAll("{network}", r.network || "").replaceAll("{phone}", r.phone || "").replaceAll("{amount}", Number(r.balance_due).toFixed(2));
+    }
+
+    function focusLatestUnpaidRow(rowId) {
+      const filterEl = document.getElementById("statusFilter");
+      if (filterEl && filterEl.value === "paid") filterEl.value = "pending";
+      renderReport();
+      setTimeout(() => {
+        const tr = document.querySelector(`tr[data-reload-id="${rowId}"]`);
+        if (tr) { tr.scrollIntoView({ behavior: "smooth", block: "center" }); tr.style.outline = "2px solid var(--accent)"; setTimeout(() => { tr.style.outline = ""; }, 2200); }
+      }, 60);
+    }
+
+    function renderCustomerFullHistory(q) {
+      const box = document.getElementById("customerFullHistoryBox");
+      const titleEl = document.getElementById("custHistTitle");
+      const sumEl = document.getElementById("custHistSummary");
+      const actEl = document.getElementById("custLatestUnpaidAction");
+      const bodyEl = document.getElementById("custHistBody");
+      if (!box || !titleEl || !sumEl || !actEl || !bodyEl) return;
+      const cleanQ = (q || "").trim().toLowerCase();
+      if (!cleanQ) return box.classList.add("hidden");
+      const matches = reportRows.filter(r => (r.phone || "").toLowerCase().includes(cleanQ) || (r.customer_name || "").toLowerCase().includes(cleanQ));
+      if (!matches.length) return box.classList.add("hidden");
+      box.classList.remove("hidden");
+      const first = matches[0];
+      const unpaidItems = matches.filter(r => r.status !== "paid");
+      const totalUnpaidDue = unpaidItems.reduce((acc, r) => acc + Number(r.balance_due || 0), 0);
+      titleEl.textContent = `📋 Full Credit History — ${first.customer_name ? `${first.customer_name} (${first.phone})` : first.phone}`;
+      sumEl.textContent = `Total Reloads: ${matches.length} • Unpaid Due: Rs. ${totalUnpaidDue.toFixed(2)}`;
+      actEl.innerHTML = unpaidItems.length > 0
+        ? `<button class="act-btn act-pay" style="padding:7px 12px; font-size:0.84rem;" onclick="focusLatestUnpaidRow('${unpaidItems[0].id}')">⚡ Latest Due: Rs. ${Number(unpaidItems[0].balance_due || 0).toFixed(2)} (Go / Settle)</button>`
+        : `<span class="badge" style="background:rgba(34,197,94,0.2);color:#86efac;">All Settled</span>`;
+      bodyEl.innerHTML = matches.map((r, idx) => {
+        const isPaid = r.status === "paid";
+        const settledDateText = r.settled_at ? new Date(r.settled_at).toLocaleDateString() : "-";
+        const paidAmtText = isPaid ? `Rs. ${Number(r.paid_amount || r.amount || 0).toFixed(2)}` : (Number(r.paid_amount || 0) > 0 ? `Rs. ${Number(r.paid_amount).toFixed(2)}` : "-");
+        const statusText = isPaid
+          ? `<span class="badge" style="background:rgba(34,197,94,0.2);color:#86efac;">Paid</span>`
+          : `<span class="badge" style="background:rgba(245,158,11,0.2);color:#fcd34d;">Due: Rs. ${Number(r.balance_due || 0).toFixed(2)}</span>` + (idx === matches.findIndex(x => x.status !== "paid") ? ` <button class="act-btn act-pay" onclick="focusLatestUnpaidRow('${r.id}')">Latest</button>` : ``);
+        return `<tr data-reload-id="${r.id}"><td>${new Date(r.created_at).toLocaleDateString()}</td><td>${r.network || "-"}</td><td>Rs. ${Number(r.amount || 0).toFixed(2)}</td><td>${settledDateText}</td><td>${paidAmtText}</td><td>${statusText}</td></tr>`;
+      }).join("");
+    }
+
+    function renderReport() {
+      const q = document.getElementById("searchBox").value.toLowerCase();
+      const f = document.getElementById("statusFilter").value;
+      renderCustomerFullHistory(q);
+      let totalDue = 0, totalFee = 0, remCount = 0;
+      reportRows.forEach(r => {
+        if (r.status !== "paid") { totalDue += Number(r.balance_due || 0); totalFee += Number(r.late_fee_amount || 0); if (r.reminder_due) remCount++; }
+      });
+      document.getElementById("statDue").textContent = "Rs. " + totalDue.toFixed(2);
+      document.getElementById("statFee").textContent = "Rs. " + totalFee.toFixed(2);
+      document.getElementById("statRem").textContent = remCount;
+      const hasSearchQuery = q.trim().length > 0;
+      const filtered = reportRows.filter(r => {
+        const matchText = (r.phone || "").includes(q) || (r.customer_name || "").toLowerCase().includes(q);
+        if (!matchText) return false;
+        if (hasSearchQuery && f === "pending") return true;
+        if (f === "pending") return r.status !== "paid";
+        if (f === "overdue48") return r.status !== "paid" && Number(r.late_fee_amount) > 0;
+        if (f === "reminder24") return r.status !== "paid" && r.reminder_due;
+        if (f === "paid") return r.status === "paid";
+        return true;
+      });
+      document.getElementById("reportBody").innerHTML = filtered.map(r => {
+        const waMsg = encodeURIComponent(buildWaMessage(r));
+        const waPhone = "94" + (r.phone || "").replace(/^0/, "");
+        const badgeCls = "b-" + (r.network || "other").toLowerCase();
+        const enc = encodeURIComponent(JSON.stringify(r));
+        return `
+          <tr data-reload-id="${r.id}">
+            <td>${new Date(r.created_at).toLocaleDateString()}<br><span class="sub">${r.hours_elapsed}h</span></td>
+            <td><b>${escapeHtml(r.customer_name || "Walk-in")}</b><br><span class="sub">${escapeHtml(r.phone)}</span></td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(r.network)}</span></td>
+            <td>Rs. ${Number(r.amount).toFixed(2)}</td>
+            <td>${Number(r.late_fee_amount) > 0 ? `<span style="color:#fca5a5">Rs. ${Number(r.late_fee_amount).toFixed(2)}</span>` : "-"}</td>
+            <td><b>Rs. ${Number(r.balance_due).toFixed(2)}</b></td>
+            <td>
+              ${r.status !== "paid" ? `
+                <button class="act-btn act-pay" onclick="markPaid('${r.id}')">Settle</button>
+                <a class="act-btn act-wa" href="https://wa.me/${waPhone}?text=${waMsg}" target="_blank">WA Remind</a>` +
+                ((shopConfig && shopConfig.sms_enabled === true) ? `<button class="act-btn" onclick="sendCreditRowSms('${enc}')">SMS</button>` : ``) :
+                `<span class="badge" style="background:rgba(34,197,94,0.2);color:#86efac">Paid</span>`}
+              <button class="act-btn act-print" onclick="showReloadReceipt('${enc}')">🧾 Slip</button>
+              <button class="act-btn act-void" onclick="voidRecordWithAudit('credit_reloads', '${r.id}', ${Number(r.amount || 0)})">Void</button>
+            </td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="7" class="sub">No records found.</td></tr>`;
+    }
+
+    async function loadBillReport() {
+      const { data, error } = await db.from("bill_payments_report").select("*").eq("shop_code", activeShopCode).order("created_at", { ascending: false });
+      if (error) return toast("Bill Report error: " + error.message);
+      billRows = data || [];
+      renderBillReport();
+    }
+
+    function renderBillReport() {
+      const q = document.getElementById("billSearchBox").value.toLowerCase();
+      const f = document.getElementById("billStatusFilter").value;
+      let totalDue = 0, totalFee = 0, remCount = 0;
+      billRows.forEach(r => {
+        if (r.payment_type === "credit" && r.status !== "paid") { totalDue += Number(r.balance_due || 0); totalFee += Number(r.late_fee_amount || 0); if (r.reminder_due) remCount++; }
+      });
+      document.getElementById("bStatDue").textContent = "Rs. " + totalDue.toFixed(2);
+      document.getElementById("bStatFee").textContent = "Rs. " + totalFee.toFixed(2);
+      document.getElementById("bStatRem").textContent = remCount;
+      const filtered = billRows.filter(r => {
+        const matchText = (r.account_no || "").toLowerCase().includes(q) || (r.bill_category || "").toLowerCase().includes(q) || (r.customer_name || "").toLowerCase().includes(q);
+        if (!matchText) return false;
+        if (f === "pending") return r.status !== "paid";
+        if (f === "overdue48") return r.status !== "paid" && Number(r.late_fee_amount) > 0;
+        if (f === "paid") return r.status === "paid";
+        return true;
+      });
+      document.getElementById("billReportBody").innerHTML = filtered.map(r => {
+        const mBadge = r.method === "eZ Cash" ? "b-dialog" : "b-mobitel";
+        const enc = encodeURIComponent(JSON.stringify(r));
+        return `
+          <tr data-reload-id="${r.id}">
+            <td>${new Date(r.created_at).toLocaleDateString()}<br><span class="sub">${r.hours_elapsed}h</span></td>
+            <td><b>${escapeHtml(r.bill_category)}</b><br><span class="badge ${mBadge}">${escapeHtml(r.method)}</span></td>
+            <td>${escapeHtml(r.account_no)}<br><span class="sub">${escapeHtml(r.customer_name || "Walk-in")} (${r.payment_type})</span></td>
+            <td>Rs. ${Number(r.amount).toFixed(2)}</td>
+            <td>${Number(r.late_fee_amount) > 0 ? `<span style="color:#fca5a5">Rs. ${Number(r.late_fee_amount).toFixed(2)}</span>` : "-"}</td>
+            <td><b>Rs. ${Number(r.balance_due).toFixed(2)}</b></td>
+            <td>
+              ${r.status !== "paid" ? `<button class="act-btn act-pay" onclick="markBillPaid('${r.id}')">Settle</button>` : `<span class="badge" style="background:rgba(34,197,94,0.2);color:#86efac">Paid</span>`}
+              <button class="act-btn act-print" onclick="showBillReceipt('${enc}')">🧾 Slip</button>
+              <button class="act-btn act-void" onclick="voidRecordWithAudit('bill_payments', '${r.id}', ${Number(r.amount || 0)})">Void</button>
+            </td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="7" class="sub">No bill records found.</td></tr>`;
+    }
+
+    async function recordPartialPayment(table, id, reportRowsList, label) {
+      if (shopConfig && shopConfig.is_active === false) return toast("Shop account is inactive / locked.");
+      const row = reportRowsList.find(x => String(x.id) === String(id));
+      if (!row) return toast("Transaction not found. Refresh report and try again.");
+      const due = Math.max(0, Number(row.balance_due || 0));
+      if (due <= 0) return toast("No outstanding balance.");
+      const raw = prompt(`${label} outstanding: Rs. ${due.toFixed(2)}\nEnter amount received (partial payment allowed):`, due.toFixed(2));
+      if (raw === null) return;
+      const amount = Number(String(raw).replace(/,/g, "").trim());
+      if (!Number.isFinite(amount) || amount <= 0 || amount > due + 0.0001) return toast("ගෙවූ මුදල නිවැරදිව ඇතුළත් කරන්න. ඉතිරි මුදලට වඩා වැඩි විය නොහැක.");
+      const fullyPaid = amount >= due - 0.0001;
+      const paymentId = createClientTransactionId();
+      const { error: paymentError } = await db.rpc("isd_record_partial_payment_atomic", {
+        p_shop_code: activeShopCode,
+        p_source_table: table,
+        p_source_id: String(id),
+        p_amount: amount,
+        p_payment_method: "cash",
+        p_client_tx_id: paymentId
+      });
+      if (paymentError) return toast("Payment was not saved. Please refresh and check before retrying. " + paymentError.message);
+      toast(fullyPaid ? "Payment fully settled!" : `Partial payment saved. Remaining: Rs. ${(due - amount).toFixed(2)}`);
+      if (table === "credit_reloads") await loadReport(); else await loadBillReport();
+    }
+
+    async function markPaid(id) { return recordPartialPayment("credit_reloads", id, reportRows, "Reload"); }
+    async function markBillPaid(id) { return recordPartialPayment("bill_payments", id, billRows, "Bill"); }
+
+    async function createShopFrom001() {
+      if (!isMasterShop001()) return toast("Create Shop පහසුකම SHOP001 සඳහා පමණි.");
+      const code = document.getElementById("newShopCode").value.trim().toUpperCase();
+      const name = document.getElementById("newShopName").value.trim();
+      const pwd = document.getElementById("newShopPassword").value.trim() || "1234";
+      const pin = document.getElementById("newShopPin").value.trim() || "9999";
+      if (!code || !name) return toast("New Shop Code එකයි Shop Name එකයි දාන්න.");
+      const { error } = await db.from("shop_config").insert({ shop_code: code, shop_name: name, shop_password: pwd, settings_pin: pin, is_active: true });
+      if (error) return toast("Create Error: " + error.message);
+      document.getElementById("newShopCode").value = ""; document.getElementById("newShopName").value = "";
+      toast(`New shop ${code} created!`);
+      loadAllShopsFor001();
+    }
+
+    async function loadAllShopsFor001() {
+      if (!isMasterShop001()) return;
+      const body = document.getElementById("allShopsBody001");
+      if (!body) return;
+      const { data, error } = await db.from("shop_config").select("*").order("shop_code", { ascending: true });
+      if (error) { body.innerHTML = `<tr><td colspan="6" class="sub">Error: ${error.message}</td></tr>`; return; }
+      body.innerHTML = (data || []).map(s => {
+        const isSelf = s.shop_code === "SHOP001";
+        const active = s.is_active !== false;
+        const devs = s.bound_devices ? String(s.bound_devices).split(",").map(x => x.trim()).filter(Boolean) : [];
+        const isLocked = (s.code_claimed === true) || (devs.length >= 2);
+        const shownCount = isLocked && devs.length === 0 ? 2 : devs.length;
+        const statusBadge = active ? `<span class="badge" style="background:rgba(34,197,94,0.2);color:#86efac;">Active</span>` : `<span class="badge" style="background:rgba(239,68,68,0.2);color:#fca5a5;">Deactive</span>`;
+        const lockBadge = isSelf ? `<span class="sub">Master</span>` : (isLocked ? `<span class="badge" style="background:rgba(245,158,11,0.2);color:#fcd34d;">Full (${shownCount}/2 Locked)</span>` : `<span class="badge" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">${shownCount}/2 Devices</span>`);
+        const actionBtn = isSelf ? `<span class="sub">Master</span>` :
+          `<button class="act-btn ${active ? 'danger-btn' : 'act-wa'}" onclick="toggleShopActive001('${s.shop_code}', ${!active})">${active ? 'Deactivate' : 'Activate'}</button>` +
+          `<button class="act-btn" onclick="setShopCodeLock001('${s.shop_code}', ${!isLocked})">${isLocked ? 'Unlock Code' : 'Lock Code'}</button>` +
+          (() => {
+            const sLocked = (s.settings_manual_lock === true) || (localStorage.getItem(getSettingsManualLockKey(s.shop_code)) === "1");
+            const logoutAllowed = s.allow_client_logout !== false;
+            return `<button class="act-btn ${sLocked ? 'act-wa' : 'danger-btn'}" onclick="toggleShopOnlineSettings001('${s.shop_code}', ${!sLocked})">${sLocked ? 'Unlock Settings' : 'Lock Settings'}</button>` +
+              `<button class="act-btn ${logoutAllowed ? 'danger-btn' : 'act-wa'}" onclick="toggleShopLogoutPermission001('${s.shop_code}', ${!logoutAllowed})">${logoutAllowed ? 'Logout OFF' : 'Logout ON'}</button>` +
+              `<button class="act-btn act-void" onclick="forceLogoutShop001('${s.shop_code}')">Force Logout</button>` +
+              `<button class="act-btn danger-btn" onclick="clearDemoDataForShop('${s.shop_code}')">Clear Demo</button>`;
+          })();
+        return `<tr><td><b>${s.shop_code}</b></td><td>${s.shop_name || '-'}</td><td>••••••</td><td>${statusBadge}</td><td>${lockBadge}</td><td>${actionBtn}</td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="sub">No shops found.</td></tr>`;
+    }
+
+    async function toggleShopOnlineSettings001(code, shouldLock) {
+      if (!isMasterShop001()) return;
+      if (!confirm(shouldLock ? `${code} shop එකේ Online Settings tab එක LOCK (hide) කරන්නද?` : `${code} shop එකේ Online Settings tab එක UNLOCK (show) කරන්නද?`)) return;
+      if (shouldLock) {
+        localStorage.removeItem(getSettingsManualUnlockKey(code));
+        localStorage.setItem(getSettingsManualLockKey(code), "1");
+      } else {
+        localStorage.removeItem(getSettingsManualLockKey(code));
+        localStorage.removeItem(getSettingsSavedKey(code));
+        localStorage.setItem(getSettingsManualUnlockKey(code), "1");
+      }
+      // Cross-device sync to Supabase shop_config
+      try {
+        const patch = shouldLock
+          ? { settings_manual_lock: true, settings_manual_unlock: false, updated_at: new Date().toISOString() }
+          : { settings_manual_lock: false, settings_manual_unlock: true, settings_saved_at: null, updated_at: new Date().toISOString() };
+        const { error } = await db.from("shop_config").update(patch).eq("shop_code", code);
+        if (error && !String(error.message || "").toLowerCase().includes("column")) {
+          return toast("Sync Error: " + error.message);
+        }
+      } catch (_) {}
+      toast(`${code} Online Settings ${shouldLock ? "Locked" : "Unlocked"}!`);
+      loadAllShopsFor001();
+      if (activeShopCode === code) updateOnlineSettingsTabVisibility();
+    }
+
+    async function setShopCodeLock001(code, shouldLock) {
+      if (!isMasterShop001()) return;
+      if (!confirm(shouldLock ? `${code} shop code එක LOCK කරන්නද?` : `${code} shop code එක UNLOCK කරන්නද?`)) return;
+      const patchData = { code_claimed: shouldLock, updated_at: new Date().toISOString() };
+      if (!shouldLock) { patchData.bound_ip = null; patchData.bound_devices = null; }
+      let { error } = await db.from("shop_config").update(patchData).eq("shop_code", code);
+      if (error && String(error.message || "").toLowerCase().includes("column")) {
+        const fallbackRes = await db.from("shop_config").update({ code_claimed: shouldLock, updated_at: new Date().toISOString() }).eq("shop_code", code);
+        error = fallbackRes.error;
+      }
+      if (error) return toast("Error: " + error.message);
+      if (!shouldLock) { localStorage.removeItem("isd_code_claimed_" + code); localStorage.removeItem("isd_bound_ip_" + code); }
+      toast(`${code} code ${shouldLock ? "Locked" : "Unlocked"}!`);
+      loadAllShopsFor001();
+    }
+
+    async function toggleShopActive001(code, nextActive) {
+      if (!isMasterShop001()) return;
+      if (!confirm(`${code} shop එක ${nextActive ? "Activate" : "Deactivate"} කරන්නද?`)) return;
+      const { error } = await db.from("shop_config").update({ is_active: nextActive, updated_at: new Date().toISOString() }).eq("shop_code", code);
+      if (error) return toast("Update Error: " + error.message);
+      toast(`${code} ${nextActive ? "Activated" : "Deactivated"}!`);
+      loadAllShopsFor001();
+    }
+
+    async function toggleShopLogoutPermission001(code, allowLogout) {
+      if (!isMasterShop001()) return;
+      if (!confirm(allowLogout ? `${code} shop එකේ Logout button ON කරන්නද?` : `${code} shop එකේ Logout button OFF කරන්නද?`)) return;
+      const { error } = await db
+        .from("shop_config")
+        .update({ allow_client_logout: allowLogout, updated_at: new Date().toISOString() })
+        .eq("shop_code", code);
+      if (error) return toast("Logout toggle error: " + error.message);
+      toast(`${code} Logout ${allowLogout ? "ON" : "OFF"} කළා!`);
+      loadAllShopsFor001();
+      if (activeShopCode === code && shopConfig) {
+        shopConfig.allow_client_logout = allowLogout;
+        updateShopLogoutButtonUI();
+      }
+    }
+
+    async function forceLogoutShop001(code) {
+      if (!isMasterShop001()) return;
+      if (!confirm(`⚠️ ${code} shop එක remote විදිහට FORCE LOGOUT කරන්නද?`)) return;
+      const nowIso = new Date().toISOString();
+      const { error } = await db
+        .from("shop_config")
+        .update({ force_logout_at: nowIso, bound_devices: null, code_claimed: false, updated_at: nowIso })
+        .eq("shop_code", code);
+      if (error) return toast("Force logout error: " + error.message);
+      toast(`${code} force logout trigger යැව්වා!`);
+      loadAllShopsFor001();
+    }
+
+    async function clearDemoDataForShop(code) {
+      const targetCode = (code || activeShopCode || "").trim().toUpperCase();
+      if (!targetCode) return;
+      if (targetCode !== activeShopCode && !isMasterShop001()) return toast("වෙන shop එකක demo data clear කරන්න SHOP001 access අවශ්‍යයි.");
+      if (!confirm(`⚠️ ${targetCode} shop එකේ සියලුම Demo/Test Reload & Bill records delete කරන්නද?`)) return;
+      const { error: err1 } = await db.from("credit_reloads").delete().eq("shop_code", targetCode);
+      if (err1) return toast("Reload delete error: " + err1.message);
+      const { error: err2 } = await db.from("bill_payments").delete().eq("shop_code", targetCode);
+      if (err2) return toast("Bill delete error: " + err2.message);
+      try { await db.from("payment_transactions").delete().eq("shop_code", targetCode); } catch (_) {}
+      toast(`${targetCode} demo data cleared!`);
+      if (activeShopCode === targetCode) { reportRows = []; billRows = []; renderReport(); renderBillReport(); }
+    }
+
+    async function saveSettings() {
+      if (isSettingsLocked()) return toast("Settings lock කරලා තියෙන්නේ. මුලින් Unlock කරන්න.");
+      let parsedPrefixes = DEFAULT_PREFIXES;
+      try { parsedPrefixes = JSON.parse(document.getElementById("cfgPrefixes").value); }
+      catch (_) { return toast("Network Prefixes JSON format එක වැරදියි."); }
+      const cats = document.getElementById("cfgBillCategories").value.split(",").map(s => s.trim()).filter(Boolean);
+      const payload = {
+        shop_name: document.getElementById("cfgName").value.trim() || activeShopCode,
+        shop_password: document.getElementById("cfgShopPassword").value.trim() || "1234",
+        settings_pin: document.getElementById("cfgSettingsPin").value.trim() || "9999",
+        reminder_hours: parseInt(document.getElementById("cfgRemHours").value) || 24,
+        late_fee_hours: parseInt(document.getElementById("cfgHours").value) || 48,
+        late_fee_percent: parseFloat(document.getElementById("cfgPercent").value) || 10,
+        late_fee_enabled: document.getElementById("cfgLateEnabled").checked,
+        auto_copy_enabled: document.getElementById("cfgAutoCopy").checked,
+        is_active: document.getElementById("cfgIsActive").checked,
+        dialog_package: document.getElementById("cfgDialog").value.trim(),
+        mobitel_package: document.getElementById("cfgMobitel").value.trim(),
+        hutch_package: document.getElementById("cfgHutch").value.trim(),
+        airtel_package: document.getElementById("cfgAirtel").value.trim(),
+        default_package: document.getElementById("cfgDefault").value.trim(),
+        ezcash_package: document.getElementById("cfgEzCash").value.trim(),
+        mcash_package: document.getElementById("cfgMCash").value.trim(),
+        wa_reminder_template: document.getElementById("cfgWaTemplate").value.trim(),
+        sms_enabled: Boolean(document.getElementById("cfgSmsEnabled") && document.getElementById("cfgSmsEnabled").checked),
+        sms_endpoint: document.getElementById("cfgSmsEndpoint") ? document.getElementById("cfgSmsEndpoint").value.trim() : "",
+        sms_template: document.getElementById("cfgSmsTemplate") ? document.getElementById("cfgSmsTemplate").value.trim() : "",
+        bill_categories: cats.length ? cats : DEFAULT_CATEGORIES,
+        network_prefixes: parsedPrefixes,
+        announcement_text: document.getElementById("cfgAnnouncement") ? document.getElementById("cfgAnnouncement").value.trim() : "",
+        custom_buttons: (() => {
+          try {
+            const raw = document.getElementById("cfgCustomButtons")?.value || "[]";
+            const arr = JSON.parse(raw);
+            return Array.isArray(arr) ? arr : [];
+          } catch (_) { return shopConfig?.custom_buttons || []; }
+        })(),
+        updated_at: new Date().toISOString()
+      };
+      let creditLimitVal = null;
+      if (isMasterShop001()) {
+        const rawLim = parseFloat(document.getElementById("cfgCreditLimit").value);
+        creditLimitVal = (!Number.isNaN(rawLim) && rawLim >= 0) ? rawLim : 0;
+        localStorage.setItem(GLOBAL_CREDIT_LIMIT_KEY, String(creditLimitVal));
+      }
+      let { error } = await db.from("shop_config").update(payload).eq("shop_code", activeShopCode);
+      if (error && String(error.message || "").toLowerCase().includes("column")) {
+        const cleanPayload = { ...payload };
+        delete cleanPayload.sms_enabled; delete cleanPayload.sms_endpoint; delete cleanPayload.sms_template;
+        const retryRes = await db.from("shop_config").update(cleanPayload).eq("shop_code", activeShopCode);
+        error = retryRes.error;
+      }
+      if (!error && isMasterShop001() && creditLimitVal !== null) {
+        const { error: limErr } = await db.from("shop_config").update({ credit_limit: creditLimitVal }).neq("shop_code", "");
+        if (limErr && !String(limErr.message || "").toLowerCase().includes("column")) error = limErr;
+      }
+      if (error) return toast("Save error: " + error.message);
+      markSettingsSavedFor24h();
+      toast("All online settings updated! (පැය 24කින් Settings tab සැඟවේ)");
+      loadConfig();
+    }
+
+    function renderRemoteConfigUI(data) {
+      const annEl = document.getElementById("cfgAnnouncement");
+      const btnJsonEl = document.getElementById("cfgCustomButtons");
+      const annBanner = document.getElementById("remoteAnnouncementBanner");
+      const annText = document.getElementById("remoteAnnouncementText");
+      const bar = document.getElementById("customButtonsBar");
+
+      const announcement = (data && data.announcement_text) ? String(data.announcement_text).trim() : "";
+      if (annEl) annEl.value = announcement;
+      if (annBanner && annText) {
+        if (announcement) {
+          annText.textContent = "📢 " + announcement;
+          annBanner.classList.remove("hidden");
+        } else {
+          annBanner.classList.add("hidden");
+        }
+      }
+
+      let buttons = [];
+      if (data && Array.isArray(data.custom_buttons)) {
+        buttons = data.custom_buttons;
+      } else if (data && typeof data.custom_buttons === "string") {
+        try { buttons = JSON.parse(data.custom_buttons); } catch (_) { buttons = []; }
+      }
+      if (btnJsonEl) btnJsonEl.value = JSON.stringify(buttons, null, 2);
+
+      if (bar) {
+        if (!buttons.length) {
+          bar.classList.add("hidden");
+          bar.innerHTML = "";
+        } else {
+          bar.classList.remove("hidden");
+          bar.innerHTML = buttons.map((b, idx) => {
+            const lbl = escapeHtml(b.label || ("App " + (idx + 1)));
+            return `<button type="button" class="secondary-btn" style="height:36px; padding:0 12px; font-size:0.82rem; border-color:rgba(56,189,248,0.45);" onclick="triggerCustomButton(${idx})">⚡ ${lbl}</button>`;
+          }).join("");
+        }
+      }
+    }
+
+    function triggerCustomButton(idx) {
+      let buttons = [];
+      if (shopConfig && Array.isArray(shopConfig.custom_buttons)) buttons = shopConfig.custom_buttons;
+      const item = buttons[idx];
+      if (!item) return;
+      if (item.url) {
+        window.open(item.url, "_blank");
+        return;
+      }
+      if (item.package) {
+        const ref = (document.getElementById("phone")?.value || document.getElementById("billAccount")?.value || "").trim();
+        const amt = (document.getElementById("amount")?.value || document.getElementById("billAmount")?.value || "0").trim();
+        if (ref) copyText(ref);
+        const launched = openExternalApp(item.package, ref, amt);
+        toast(launched ? `Opening ${item.label || item.package}...` : `Package: ${item.package}`);
+      }
+    }
+
+    setMode("credit");
+    setBillMethod("eZ Cash");
+    setBillPayType("cash");
+    updateLoginShopUI();
+    updateOfflineQueueUI();
+    if (boundShopCode) {
+      activeShopCode = boundShopCode;
+      document.getElementById("loginModal").classList.add("hidden");
+      loadConfig();
+    } else {
+      document.getElementById("loginModal").classList.remove("hidden");
+    }
+
+    (function detectExeVsApkEnvironment() {
+      const ua = navigator.userAgent || "";
+      const isCapacitor = Boolean(window.Capacitor && (window.Capacitor.isNativePlatform?.() || window.Capacitor.getPlatform?.() === "android"));
+      const isAndroidBridge = Boolean(window.AndroidBridge);
+      const isAndroidUa = /Android/i.test(ua) && !/Windows/i.test(ua);
+      if (isCapacitor || isAndroidBridge || isAndroidUa) {
+        document.body.classList.add("is-apk-env");
+      }
+    })();
+
+    setAppLanguage(appLang);
+  </script>
+</body>
+</html>
